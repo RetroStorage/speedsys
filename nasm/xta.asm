@@ -311,6 +311,18 @@ _a_cyw:
           jnz     near %%next
           jmp     near walked
 %endmacro
+; void a_base(u32 address): where a_walk's pos 0 is, instead of 110000h
+          global _a_base
+WalkBase  dd 110000h
+_a_base:
+          push    bp
+          mov     bp,sp
+          push    eax
+          mov     eax,[bp+6]
+          mov     [cs:WalkBase],eax
+          pop     eax
+          pop     bp
+          retf
           global _a_walk
 _a_walk:
           push    bp
@@ -323,7 +335,7 @@ _a_walk:
           mov     edx,[bp+16]
           mov     edi,[bp+20]
           mov     al,[bp+24]
-          mov     esi,110000h
+          mov     esi,[cs:WalkBase]
           mov     ebp,[bp+12]
           push    word 0
           pop     ds

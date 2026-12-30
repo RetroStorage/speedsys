@@ -283,6 +283,7 @@ int  __far __cdecl a_fdiv(void);
 int  __far __cdecl a_cyr(int index);
 void __far __cdecl a_cyw(int index, int value);
 void __far __cdecl a_walk(u16 rounds, u32 pos, u32 mask, u32 step, u32 flip, int mode);
+void __far __cdecl a_base(u32 address);
 #include "cpu.h"
 #include "mbcache.h"
 
@@ -304,6 +305,7 @@ static void o_mb_cache(void)
 }
 static void mb_line(void) { if (m_ok) { o_mb_cache(); line("MB Cache"); } }
 static void emu_line(void);
+static void slow_lines(void);
 static void note_lines(void)
 {
     emu_line();
@@ -396,6 +398,7 @@ static void report(void)
             for (i = 0; i < ch_nodd; i++) { if (i) o_c(' '); o_c(hex[ch_odd[i][0] >> 4]); o_c(hex[ch_odd[i][0] & 15]); o_c('='); o_c(hex[ch_odd[i][1] >> 4]); o_c(hex[ch_odd[i][1] & 15]); }
             line("More OPTi regs.");
         }
+        slow_lines();
         if (r_isa) { o_u(r_isard); o_s(" ns"); line("ISA 8-bit read"); }
         if (m_ok && m_kb) {
             o_s("L1 "); o_ns(m_l1); o_s(" ns, MB Cache "); o_ns(m_mb); o_s(" ns, RAM "); o_ns(m_ram); o_s(" ns"); line("Random access");
@@ -443,6 +446,7 @@ static void chip_id(void)
 }
 #include "vlb.h"
 #include "ctrl.h"
+#include "memspeed.h"
 #include "memmap.h"
 
 void __far __loadds __cdecl xt_main(struct xt __far *p)

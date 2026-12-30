@@ -3,6 +3,7 @@
  * (CheckMemory). It adds up all of memory, changes every dword nine times so that
  * the old contents come back, and adds it up again. The sums are kept for each
  * box here, so a fault has an address.
+ * Before the first step memspeed.h times each box; the marked ones end yellow.
  * GPL, like SPEEDSYS. */
 #define MB_X 320                                    /* the map, in pixels */
 #define MB_Y 88
@@ -60,7 +61,7 @@ static void mm_text(u32 blocks)                     /* blocks done in this step 
         if (t && t <= 1024) { o_s(", about "); o_time(all / t * (1024 - t) + all % t * (1024 - t) / t); o_s(" left"); }
     }
     mm_pad(28); mm_line(6, 15, "Time");
-    if (X->m_loop) { o_u(X->m_loop); mm_pad(8); mm_line(7, 15, "Pass"); }
+    if (X->m_loop) { o_u(X->m_loop); mm_pad(8); mm_line(9, 15, "Pass"); }
 }
 
 /* m_left: dwords still to do, at the end of each block of 64 K dwords; m_sum: the sum so far */
@@ -72,6 +73,7 @@ static void mm_block(void)
     c = i / mm_per; last = (i + 1) % mm_per == 0 || i + 1 == mm_nb;
     if (last) {
         col = mm_col[X->m_step];
+        if (X->m_step == MB_STEPS - 1 && sp_mark[c]) col = 14;
         if (X->m_step == 0) mm_sum[c] = X->m_sum - mm_prev;
         else if (X->m_step == MB_STEPS - 1 && X->m_sum - mm_prev != mm_sum[c]) {
             col = 12; X->m_bad = 1;
@@ -85,10 +87,41 @@ static void mm_block(void)
     if (i + 1 == mm_nb || mm_ticks(mm_tl) > 3) { mm_tl = BIOSTICK; mm_text((u32)i + 1); }
 }
 
+/* The boxes with one of these marks: from the first to the last, and how many if some between have none */
+static int mm_range(int mark)
+{
+    u16 c, n = 0, a = 0, b = 0; u32 e;
+    for (c = 0; c < mm_n; c++) if (sp_mark[c] & mark) { if (!n++) a = c; b = c + 1; }
+    if (!n) return 0;
+    e = (u32)b * mm_per; if (e > mm_nb) e = mm_nb;
+    o_addr((u32)a * mm_per); o_s(" - "); o_addr(e); o_s(" MB");
+    if (n < b - a) { o_s(", "); o_u(n); o_s(" boxes"); }
+    return 1;
+}
+static void mm_ratio(void) { o_s(", "); o_f(sp_ratio, 1); o_s(" x the time"); }
+static void mm_found(void)
+{
+    static int all; int i;
+    for (i = all = 0; i < mm_n; i++) all |= sp_mark[i];
+    if (all & SP_L1) { o_s(sp_kb && !(all & SP_MB) ? "not in L1 " : "none at "); mm_range(SP_L1); mm_line(7, 14, "Cache"); }
+    else if (all & SP_MB) { o_s("no MB Cache "); mm_range(SP_MB); mm_line(7, 14, "Cache"); }
+    else if (sp_l1 || sp_kb) { o_s("the same everywhere"); mm_line(7, 15, "Cache"); }
+    if (all & SP_SLOW) { mm_range(SP_SLOW); mm_ratio(); mm_line(8, 14, "Slow"); }
+    if (all) { o_s("Yellow: slower or not cached."); mm_line(32, 7, ""); }
+}
+/* For the report */
+static void slow_lines(void)
+{
+    if (!mm_n) return;
+    if (mm_range(SP_L1)) line("Not in L1 cache");
+    if (mm_range(SP_MB)) line("Not in MB Cache");
+    if (mm_range(SP_SLOW)) { mm_ratio(); line("Slow memory"); }
+}
+
 /* op XT_MEM: m_what 0 start, 3 go on with it (m_more), 1 a block, 2 the end */
 static void mem_map(void)
 {
-    static u16 k; int i;
+    static u16 k, b; static u8 judged; int i;
     l_start(0);
     X->m_box[0].w = X->m_box[1].w = 0; X->m_more = 0;
     if (X->m_what == 1) { if (mm_n) mm_block(); return; }
@@ -102,7 +135,7 @@ static void mem_map(void)
         return;
     }
     if (!X->m_what) {
-        k = 0;
+        k = b = 0;
         mm_nb = (u16)((X->m_total + 0xFFFF) >> 16);
         for (mm_per = 1; (mm_nb + mm_per - 1) / mm_per > MB_N; mm_per <<= 1) ;
         mm_n = (mm_nb + mm_per - 1) / mm_per;
@@ -111,9 +144,19 @@ static void mem_map(void)
         X->m_bad = 0; mm_bad = mm_done = 0; mm_step = 255; mm_t0 = mm_ts = mm_tl = BIOSTICK;
         o_s("Memory Test"); mm_line(2, 11, "");
         o_s("Each box is "); if (mm_per < 4) { o_u(mm_per * 256); o_s(" KB"); } else { o_u(mm_per / 4); o_s(" MB"); }
-        o_s(". The contents are kept."); mm_line(9, 7, "");
+        o_s(". The contents are kept."); mm_line(10, 7, "");
         if (!X->m_loop) { o_s("Colours: steps. Green: good. Red: a fault."); mm_line(33, 7, ""); }
+        judged = X->m_loop > 1;                     /* once is enough */
+        if (!judged) { pit2(); sp_start(); }
     }
-    for (i = 0; i < 2 && k < mm_n; i++) mm_box(i, k++, 8);
+    if (!judged) {                                  /* a block at a time; its box when all of it is timed */
+        sp_block(X->m_base + (b ? (X->m_total << 2) - ((u32)(mm_nb - b) << 18) : 0), b / mm_per);
+        if (++b % mm_per == 0 || b == mm_nb) mm_box(0, (b - 1) / mm_per, 8);
+        if (b == mm_nb) { pit3(); sp_judge(mm_n); judged = 1; mm_t0 = mm_ts = mm_tl = BIOSTICK; }
+        X->m_more = 1;
+        return;
+    }
+    if (!k) mm_found();
+    for (i = 0; i < 2 && k < mm_n; i++, k++) mm_box(i, k, sp_mark[k] ? 14 : 8);
     X->m_more = k < mm_n;
 }

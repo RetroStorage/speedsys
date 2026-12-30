@@ -30,6 +30,7 @@ change, how to build it, and what was tested on which machines.
 
 - Comes after the memory graph and is optional, like the drive test
 - Shows a live map of memory while it runs, with address, speed and time left
+- Marks memory that is slower than the rest or not cached, and says where it is
 - A fault is shown with its address range
 
 ## Disk controller

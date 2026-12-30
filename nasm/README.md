@@ -50,12 +50,13 @@ only the results.
 | `mbcache.h` | The mainboard cache test |
 | `memmap.h` | The memory test's window: the map, the times, the address of a fault |
 | `emu.h` | Is this an emulator or a virtual machine? |
+| `memspeed.h` | Which parts of memory are slower or not cached |
 | `chip.h` | Names the chipset of a board from before PCI |
 | `vlb.h`, `vlb.asm` | Names a 386 or 486 board's VL-bus IDE controller |
 | `vlbide.asm` | The probes `vlb.asm` uses, an unchanged copy from Douglar's VLBPIO (CC0) |
 | `ctrl.h` | Names the controller the boot drive is on |
 | `rom.h` | Video BIOS, system BIOS, option ROMs: segment, size, access time |
-| `tests/cputest.sh` | Runs `cpu.h`, `mbcache.h`, `isa.h` and `emu.h` on Windows with made-up processors, caches, bus clocks and emulators |
+| `tests/cputest.sh` | Runs `cpu.h`, `mbcache.h`, `isa.h`, `emu.h` and `memspeed.h` on Windows with made-up processors, caches, bus clocks, emulators and memory |
 | `tests/chiptest.c`, `tests/chiptest.sh` | Makes a .COM that runs `chip.h` alone, on boards without DOS (boot it with Flex BIOS's `test/comboot.asm`) |
 | `tests/isatest.c` | A small DOS program that writes the raw ISA timings to a file, for boards where the clock is wrong |
 | `pack.h`, `qr.h` | The results packed for the QR code, and the QR encoder |
@@ -106,6 +107,10 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
     is that of the test, not of the memory.
   - The sums are kept for each box, so a fault now has an address: its box turns red.
   - The result is shown in that window until a key is pressed. The line and bar above the memory graph are gone.
+  - Before the first step, each 256 KB is timed: 1 KB again and again (L1), a block that only fits the MB Cache, and a
+    first read (the memory itself). Boxes that are slower than the others, or not cached while others are, stay yellow, and
+    the window and the report say where. If no part is cached, none is marked. It is not in the QR code.
+  - Checked with made-up boards and with planted times in 86Box, whose memory is all alike. Not yet on a real PC.
   - In 86Box: 8, 32 and 192 MB, with and without a drive, skipped, ended and in a loop. Two bits
     changed on purpose were found in the right boxes. No real board yet.
 - **Emulators and virtual machines**, as `Emulator : 86Box` below the box at the top, in the
