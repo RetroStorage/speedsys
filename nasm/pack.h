@@ -1,7 +1,7 @@
 /* The results, packed for the QR code. nasm/README.md describes the format and
  * web/speedsys-code.js reads it: change all three together, and PK_FORMAT when
  * a page for the old format would misread the new one. */
-#define PK_FORMAT 1
+#define PK_FORMAT 2
 #define PK_BINS 200
 static u8 pk[1100]; static u16 pk_n;                /* the bits, and how many */
 static char pk_text[1660];
@@ -98,11 +98,13 @@ static u16 lg(u32 v)
 }
 static u32 cv_lo, cv_hi;
 static void range(const u32 *v, int n) { while (n--) { if (*v < cv_lo) cv_lo = *v; if (*v > cv_hi) cv_hi = *v; v++; } }
-/* 8 bits a point, on a log scale from cv_lo to cv_hi */
+#include "points.h"
+static u32 vg_kb[3][3];                             /* see vga.h */
+/* At most 200 points, on a log scale from cv_lo to cv_hi */
 static void points(const u32 *v, int n)
 {
     u16 a = lg(cv_lo), d = lg(cv_hi) - a; int i;
-    if (d) for (i = 0; i < n; i++) b_put(((u32)(lg(v[i]) - a) * 255 + d / 2) / d, 8);
+    if (d) { for (i = 0; i < n; i++) pt_v[i] = (u8)(((u32)(lg(v[i]) - a) * 255 + d / 2) / d); b_points(n); }
 }
 /* A curve: its lowest and highest value, then the points */
 static void curve(const u32 *v, int n)
@@ -134,17 +136,7 @@ static void g_out(int s, int max)
 static u32 xd(u16 off) { return *(u32 __far *)MK_FP(FP_SEG(X), off); }
 static u32 to_mb(u32 v) { return v > 40000000UL ? v / 1024 * 100 : v * 100 / 1024; }  /* 0.01 MB/s, as SPEEDSYS's CalcResMem */
 static u32 mem_kb(int col, int i) { return to_mb(xd(X->memres + (col * 13 + i) * 4)); }
-/* The memory graph's sizes between those 11, for the end of the code: part 0 the 30 at
- * quarters of a doubling, part 1 the 40 at the other eighths */
 static int m_curves(void) { return X->flags & 4 ? 6 : 3; }
-static u32 m_lo[6], m_hi[6];                        /* each curve's scale */
-static int fine_n;
-static u32 *mem_fine(int c, int part)
-{
-    static u32 v[40]; int i;
-    for (i = fine_n = 0; i < 70; i++) if ((i % 7 & 1) != part) v[fine_n++] = to_mb(X->mem[c][i]);
-    return v;
-}
 static int fine_ok(void)
 {
     int c, i, n = m_curves();
@@ -152,30 +144,20 @@ static int fine_ok(void)
     for (c = 0; c < n; c++) for (i = 0; i < 70; i++) if (!X->mem[c][i]) return 0;
     return 1;
 }
-static void p_fine(int fine)                        /* how many parts */
-{
-    int c, k, n = m_curves(); u32 *v;
-    for (k = 0; k < 2; k++) {
-        b_put(k < fine, 1);
-        if (k >= fine) return;
-        for (c = 0; c < n; c++) { cv_lo = m_lo[c]; cv_hi = m_hi[c]; v = mem_fine(c, k); points(v, fine_n); }
-    }
-}
-/* Memory speeds: move, read, write, and the same with MMX, for blocks of 4 KB to 4 MB */
+/* Memory speeds: move, read, write, and the same with MMX, for blocks of 4 KB to 4 MB:
+ * 11 sizes; with fine 1 also those at quarters of a doubling, with 2 at eighths */
 static void p_mem(int fine)
 {
-    static u32 v[11]; u8 __far *f = MK_FP(FP_SEG(X), X->memcache); int c, i, k, n = m_curves();
+    static u32 v[81]; u8 __far *f = MK_FP(FP_SEG(X), X->memcache); int c, i, k, n = m_curves(), step = 8 >> (fine ? fine + 1 : 0);
     if (!X->memres || !xd(X->memres + 13 * 4 + 40)) { b_put(0, 1); return; }
     b_put(1, 1); b_put(n == 6, 1);
     for (i = 0; i < 10; i++) b_put(f[i] != 0, 1);   /* the sizes that stand for the caches */
+    b_put(fine, 2);
     for (c = 0; c < n; c++) {
         for (i = k = 0; i < 10 && k < 3; i++) if (f[i]) { b_num(mem_kb(c, i)); k++; }
         b_num(mem_kb(c, 10));
-        for (i = 0; i < 11; i++) v[i] = mem_kb(c, i);
-        cv_lo = 0xFFFFFFFFUL; cv_hi = 0; range(v, 11);
-        for (k = 0; k < fine; k++) { u32 *f = mem_fine(c, k); range(f, fine_n); }      /* one scale for all */
-        m_lo[c] = cv_lo; m_hi[c] = cv_hi;
-        b_num(cv_lo); b_num(cv_hi); points(v, 11);
+        for (i = k = 0; i <= 80; i += step) v[k++] = i & 7 ? to_mb(X->mem[c][(i >> 3) * 7 + (i & 7) - 1]) : mem_kb(c, i >> 3);
+        curve(v, k);
     }
 }
 /* Does the linear read speed make sense? If not, it and its graph are dropped and
@@ -280,13 +262,14 @@ static int p_all(int pts, int names, int fine)
     for (i = 0; i < 3; i++) t_off(X->s_os[i], 30);
     t_end();
     b_num(r_isa); b_num(r_isard);
+    b_num(r_pci); b_put(r_pcest, 1); b_num(r_agp); b_put(r_agest, 1);
     b_put(m_ok, 1); if (m_ok) { b_num(m_kb); b_put(m_mode, 2); b_num(m_l1); b_num(m_mb); b_num(m_ram); }
+    for (i = 0; i < 3; i++) b_num(vg_kb[i][2]);
     p_mem(fine); p_disk(pts); p_pci(); p_spd(names);
     b_put(rom_n, 4);
     for (i = 0; i < rom_n; i++) { b_put(o_rom[i].at, 7); b_put(o_rom[i].len, 8); b_num(o_rom[i].ns); }
     b_put(vl_id, 5);
     b_num(rom_sys);
-    p_fine(fine);
     p_ctrl();
     p_emu();
     while (pk_n & 7) b_put(0, 1);

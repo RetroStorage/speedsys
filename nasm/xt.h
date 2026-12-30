@@ -41,7 +41,8 @@ struct xt {
     unsigned short line[14];
     char text[1200];                /* the screen lines */
     char chip[56];                  /* XT_CHIP: in, chip[0]: 1 a PCI bus; out, the chipset */
-    char isa[24], mb[32], ide[34];  /* out, the values for the screen; empty: no line */
+    char isa[64], mb[32], ide[34];  /* out, the values for the screen; empty: no line. isa: the whole line */
+    char vga[64];                   /* out, the same: the line of vga.h's tests */
     unsigned long mem[6][70];       /* from the memory graph: 7 sizes between each two of memres, 0 not measured */
     unsigned char hrow;             /* XT_DISK: the first free row in the drive's window */
     unsigned short s_drives;        /* 8 offsets: the names of the ATA drives; see emu.h */
@@ -66,4 +67,5 @@ struct xt {
 #define XT_READ  10                 /* checks the linear read speed; see read_check() */
 #define XT_CTRL  12                 /* the boot drive's controller; needs port, hrow: see ctrl.h */
 #define XT_MEM   13                 /* the memory test's window; see memmap.h */
+#define XT_VGA   14                 /* video memory's speed; changes the video mode, see vga.h */
 #define XT_CHIP  11                 /* the chipset of a board from before PCI */

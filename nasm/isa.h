@@ -1,6 +1,6 @@
 /* ISA bus clock. Also used by tests/isatest.c */
 /* ---- timed loops, built here so the delay adds no jump of its own ---- */
-#define BC_NOPS 512
+#define BC_NOPS 1400
 static u8 bc_code[BC_NOPS + 48];
 /* Timer counts for n rounds of: reads x IN AL,DX; CLC or none; NOPs */
 static u16 bc_run(u16 port, u16 n, u16 nops, int clc, int reads)
@@ -38,22 +38,36 @@ static u16 bc_score(u32 c)
     for (i = 0; i < BC_N; i++) { r = bc_t[i] % c; if (r > c / 2) r = c - r; sum += r * 1000 / c; }
     return (u16)(sum / BC_N);
 }
-/* The longest clock from 80 to 280 ns the times are multiples of, in 0.01 ns, or 0 */
-static u32 bc_clock(void)
+/* The longest clock from low to top the times are multiples of, in 0.01 ns, or 0. low is well
+ * below the clocks looked for: the true one may be shorter than those, and must win then */
+static u32 bc_clock(u32 top, u32 low)
 {
     u32 c, m, bc = 0, lo = bc_t[0], hi = bc_t[0]; u16 s, best = 0xFFFF; int i, k;
     for (i = 1; i < BC_N; i++) { if (bc_t[i] < lo) lo = bc_t[i]; if (bc_t[i] > hi) hi = bc_t[i]; }
-    for (c = 28000; c >= 1800; c -= c / 1024 + 1) if ((s = bc_score(c)) < best) { best = s; bc = c; }
+    for (c = top; c >= low; c -= c / 1024 + 1) if ((s = bc_score(c)) < best) { best = s; bc = c; }
     if (best > 90) return 0;
     for (k = 6; k > 1; k--) {
-        if (bc * k > 28000) continue;
+        if (bc * k > top) continue;
         m = 0; best = 90;
         for (c = bc * k - bc * k / 256; c <= bc * k + bc * k / 256; c += c / 4096 + 1)
             if ((s = bc_score(c)) < best) { best = s; m = c; }
         if (m) { bc = m; break; }
     }
     if ((hi - lo) / 5 < bc / 2) return 0;           /* under 2.5 clocks of delay tried */
-    return bc >= 8000 && bc <= 27500 ? bc : 0;
+    return bc;
+}
+/* Times loops with a read of the port and a delay that grows by step, in 0.01 ns; the empty loop's time */
+static u32 bc_sweep(u16 port, u16 ns)
+{
+    u32 nop, l0; u16 step; int i;
+    pit2();
+    l0 = bc_round(port, 0, 0, 0); nop = bc_round(port, 16, 0, 0);
+    nop = nop > l0 ? (nop - l0) / 16 : 1; if (!nop) nop = 1;
+    step = (u16)((ns + nop - 1) / nop);
+    if (step > BC_NOPS / (BC_N / 2)) step = BC_NOPS / (BC_N / 2);
+    for (i = 0; i < BC_N; i++) bc_t[i] = bc_round(port, i / 2 * step, i & 1, 1);
+    pit3();
+    return l0;
 }
 /* 0.01 MHz for a clock in 0.01 ns */
 static u32 isa_mhz(u32 c) { return (10000000UL + c / 2) / c; }
@@ -62,15 +76,9 @@ static u32 isa_mhz(u32 c) { return (10000000UL + c / 2) / c; }
  * PC and goes to the ISA bus. */
 static void isa_clock(void)
 {
-    u32 nop, l0; u16 step; int i;
-    pit2();
-    l0 = bc_round(0xED, 0, 0, 0); nop = bc_round(0xED, 16, 0, 0);
-    nop = nop > l0 ? (nop - l0) / 16 : 1; if (!nop) nop = 1;
-    step = (u16)((2500 + nop - 1) / nop);
-    if (step > BC_NOPS / (BC_N / 2)) step = BC_NOPS / (BC_N / 2);
-    for (i = 0; i < BC_N; i++) bc_t[i] = bc_round(0xED, i / 2 * step, i & 1, 1);
-    pit3();
-    r_isa = bc_clock();
+    u32 l0 = bc_sweep(0xED, 2500);
+    r_isa = bc_clock(28000, 1800);
+    if (r_isa < 8000 || r_isa > 27500) r_isa = 0;
     r_isard = bc_t[0] > l0 ? (bc_t[0] - l0 + 50) / 100 : 0;     /* one 8-bit read, ns */
 }
 

@@ -122,7 +122,7 @@
     return ~c >>> 0;
   }
   class Bits {
-    constructor(b) { this.b = b; this.p = 0; }
+    constructor(b) { this.b = b; this.p = 0; this.packed = false; }
     get(n) {
       let v = 0;
       while (n--) {
@@ -140,15 +140,33 @@
       return { min: lo / d, max: hi / d, points: this.points(n, lo, hi, d) };
     }
     points(n, lo, hi, d) {
-      const a = lg(lo), r = lg(hi) - a, v = [];
+      const a = lg(lo), r = lg(hi) - a, v = [], all = r && this.packed ? this.unpacked(n) : null;
       for (let i = 0; i < n; i++) {
-        const q = r ? b8(this) : 0;
+        const q = all ? all[i] : r ? b8(this) : 0;
         v.push((q === 0 ? lo : q === 255 ? hi : unlg(a + q * r / 255)) / d);
       }
       return v;
     }
   }
   const b8 = b => b.get(8);
+  /* Points as differences, from format 2 on: see nasm/points.h */
+  Bits.prototype.unpacked = function (n) {
+    const v = [];
+    if (!n) return v;
+    const k = this.get(3);
+    if (k === 7) { while (v.length < n) v.push(b8(this)); return v; }
+    let at = b8(this); v.push(at);
+    while (v.length < n) {
+      if (!this.get(1)) { for (let i = this.get(3) + 1; i; i--) v.push(at); continue; }
+      let m = 0; while (this.get(1)) m++;
+      m = m * 2 ** k + this.get(k) + 1;
+      at += m & 1 ? -(m + 1) / 2 : m / 2;
+      if (at < 0 || at > 255) throw new Error('The code is damaged: a graph leaves its scale');
+      v.push(at);
+    }
+    if (v.length > n) throw new Error('The code is damaged: a graph has too many points');
+    return v;
+  };
   function token(i) { if (i >= TOKENS.length) throw new Error('This page is older than the program: it does not know name ' + i); return TOKENS[i]; }
   function lg(v) {
     if (!v) return 0;
@@ -157,8 +175,8 @@
   }
   function unlg(x) { const e = Math.floor(x / 1024); return Math.round(2 ** e * (1 + (x - e * 1024) / 1024)); }
   const hex = (v, n) => v.toString(16).toUpperCase().padStart(n, '0');
-  /* The fastest PIO mode a measured cycle reaches, within 5 %; -1: slower than PIO 0 */
-  function pio(ns, table) { let m = 4; while (m >= 0 && ns * 100 > table[m] * 105) m--; return m; }
+  /* The fastest PIO mode a measured cycle reaches, within 5 %; 0 for slower ones, too */
+  function pio(ns, table) { let m = 4; while (m > 0 && ns * 100 > table[m] * 105) m--; return m; }
 
   function decode(s) {
     s = String(s).trim();
@@ -169,7 +187,8 @@
     if (body.length < 1 || crc32(body) !== end.reduce((a, x) => a * 256 + x, 0)) throw new Error('The code is damaged: its CRC is wrong');
     const b = new Bits(body), r = {};
     r.format = b.get(4);
-    if (r.format !== 1) throw new Error('This page does not know format ' + r.format);
+    if (r.format !== 1 && r.format !== 2) throw new Error('This page does not know format ' + r.format);
+    b.packed = r.format > 1;
     let v = b.num();                              // 480 is 4.80, 48001 its beta 1
     r.beta = v >= 10000 ? v % 100 : 0;
     if (r.beta) v = Math.floor(v / 100);
@@ -187,8 +206,14 @@
     r.bios = b.text(); r.biosDate = b.get(1) ? date(b.get(7), b.get(4), b.get(5)) : b.text(); r.board = b.text(); r.chipset = b.text(); r.os = b.text();
     const isa = b.num();
     r.isa = { mhz: isa ? Math.round(1e7 / isa) / 100 : null, ns: isa ? isa / 100 : null, readNs: b.opt() };
+    /* The PCI and AGP clocks, null: no such bus, not measured, or an older code. estimated: worked out from the other one */
+    r.pciBus = r.agpBus = null;
+    if (b.packed) for (const k of ['pciBus', 'agpBus']) { const c = b.num(), estimated = !!b.get(1); if (c) r[k] = { mhz: Math.round(1e7 / c) / 100, estimated }; }
     r.mbCache = null;   /* the mainboard's cache; kb 0: tested, none found. L2 is only what the CPU has */
     if (b.get(1)) r.mbCache = { kb: b.num(), mode: [null, 'write-through', 'write-back', null][b.get(2)], l1Ns: b.opt(10), ns: b.opt(10), ramNs: b.opt(10) };
+    /* Writes of 32 bits to video memory, KB/s; null: not tested, no such mode, or an older code */
+    r.video = b.packed ? { mode13h: b.opt(), modeX: b.opt(), mode101h: b.opt() } : null;
+    if (r.video && !Object.values(r.video).some(Boolean)) r.video = null;
     r.memory = b.get(1) ? memory(b) : null;
     r.disk = disk(b);
     let maker = 0x8086;
@@ -215,7 +240,7 @@
     /* The system BIOS, 64 KB at F000h. ns null: not measured, or an older code */
     r.systemBios = { segment: 'F000', kb: 64, ns: body.length * 8 - b.p >= 5 ? b.opt() : null };
     /* Newer codes: the memory curves' points between those above. In older ones only zeros can be left */
-    if (body.length * 8 - b.p >= 1 && b.get(1)) {
+    if (!b.packed && body.length * 8 - b.p >= 1 && b.get(1)) {
       fine(b, r.memory, [5, 10, 17]);
       if (body.length * 8 - b.p >= 1 && b.get(1)) fine(b, r.memory, [2, 7, 14, 21]);
     }
@@ -255,18 +280,22 @@
   function memory(b) {
     const mmx = b.get(1), sizes = Array.from({ length: 11 }, (_, i) => 4 << i), cache = [];
     for (let i = 0; i < 10; i++) if (b.get(1)) cache.push(i);
-    const rows = [...cache.slice(0, 3), 10], r = { blockKB: sizes, cacheBlocksKB: cache.slice(0, 3).map(i => sizes[i]) };
+    const more = b.packed ? b.get(2) : 0, steps = [[], [5, 10, 17], [2, 5, 7, 10, 14, 17, 21]][more];
+    if (!steps) throw new Error('The code is damaged: its memory graph has no such size');
+    const rows = [...cache.slice(0, 3), 10], r = { blockKB: sizes.flatMap((kb, i) => i < 10 ? [kb, ...steps.map(s => between(i, s))] : [kb]), cacheBlocksKB: cache.slice(0, 3).map(i => sizes[i]) };
     for (const name of ['move', 'read', 'write'].concat(mmx ? ['moveMMX', 'readMMX', 'writeMMX'] : [])) {
       const exact = rows.map(() => b.num() / 100);
-      r[name] = { cache: exact.slice(0, -1), memory: exact[exact.length - 1], ...b.curve(11, 100) };
+      r[name] = { cache: exact.slice(0, -1), memory: exact[exact.length - 1], ...b.curve(r.blockKB.length, 100) };
     }
     return r;
   }
-  /* More points in between, on the scale the curve has already: first 41 instead of 11, then
-   * 81. SPEEDSYS's graph has 25 steps a doubling; steps are those of the new points */
+  /* The graph's sizes between 4 KB << i and the next: SPEEDSYS has 25 steps a doubling */
+  const between = (i, s) => ((1024 + 41 * s << i) & ~31) / 256;
+  /* In format 1: more points in between, on the scale the curve has already: first 41 instead of 11, then
+   * 81. steps are those of the new points */
   function fine(b, m, steps) {
     if (!m) throw new Error('The code is damaged: it has points of a memory graph, but no graph');
-    const old = m.blockKB, more = Array.from({ length: 10 }, (_, i) => steps.map(s => ((1024 + 41 * s << i) & ~31) / 256)).flat();
+    const old = m.blockKB, more = Array.from({ length: 10 }, (_, i) => steps.map(s => between(i, s))).flat();
     const all = [...old, ...more], order = all.map((_, i) => i).sort((x, y) => all[x] - all[y]), mix = a => order.map(i => a[i]);
     m.blockKB = mix(all);
     for (const k of ['move', 'read', 'write', 'moveMMX', 'readMMX', 'writeMMX']) if (m[k])

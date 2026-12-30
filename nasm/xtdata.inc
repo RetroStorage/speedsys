@@ -59,9 +59,10 @@ XT_nlines dw 0
 XT_line   times 14 dw 0
 XT_text   times 1200 db 0
 XT_chip   times 56 db 0
-XT_isa    times 24 db 0
+XT_isa    times 64 db 0
 XT_mb     times 32 db 0
 XT_ide    times 34 db 0
+XT_vga    times 64 db 0
 XT_memgr  times 6*70 dd 0
 XT_hrow   db 0
 XT_drvs   dw XtDrives

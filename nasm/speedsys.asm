@@ -542,7 +542,6 @@ Structure          dw 0
 
 PerevodStroki      db 13,0
 StrTotalMem        db 13,13,23,3,'Memory size  : ',31,0
-MesScrISA          db 13,23,3,'ISA bus clock: ',31,0
 MesScrMBCache      db 13,23,3,'MB Cache     : ',31,0
 MesScrIDE          db 13,23,3,'Storage Ctrl : ',31,0
 MesScrMemBand      db 13,23,3,'Mem bandwidth: ',31,0
@@ -2679,6 +2678,8 @@ WinNTnotDetectForMemSize:
           mov     [video],al            ;Запомнить текущий видео режим
 
           call    VideoSpeedTest
+          mov     ax,14                 ; writes in modes 13h, X and 101h
+          call    XtRun
 
           sub     ax,ax
           mov     al,[video]
@@ -3495,12 +3496,15 @@ XtMemAllowed:
           jnc     short XtHaveA20
           mov     word [XT_mem],0
 XtHaveA20:
-          mov     ax,0                  ; ISA clock, MB cache
+          mov     al,[NumPCIStr]
+          mov     [XT_pcin],al
+          mov     byte [XT_pcilen],PCIDevLength
+          mov     ax,[PCIDevRepSeg]
+          mov     [XT_pciseg],ax
+          mov     ax,0                  ; bus clocks, MB cache
           call    XtRun
           cmp     byte [XT_isa],0
           jz      short XtNoIsaLine
-          mov     si,MesScrISA
-          call    ColorStr6x8
           mov     si,XT_isa
           call    ColorStr6x8
           inc     byte [ForBaseLine]
@@ -3751,6 +3755,11 @@ VESAMemPresent:
           call    ColorStr6x8
 
 SkipVideoMemSpeedPrn:
+          cmp     byte [XT_vga],0
+          jz      short XtNoVgaLine
+          mov     si,XT_vga
+          call    ColorStr6x8
+XtNoVgaLine:
 
                                         ;****** Определение количества и размеров HDD
           mov     word [TotalAllDrive],0

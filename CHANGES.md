@@ -10,6 +10,8 @@ change, how to build it, and what was tested on which machines.
 - Correct names for many more chips up to 2010: Cyrix and TI chips for 386 sockets,
   IBM 386SLC, 486SLC2 and Blue Lightning, NexGen, UMC U5, Geode, Intel DX4WB and
   Pentium OverDrive, 6x86MX and M II
+- No longer reads a register that a Cyrix 6x86MX or M II doesn't have, where 4.78 froze at
+  "Reading MSRs"
 - A 386SX is no longer called a 386DX
 - Clock multiplier for chips without a time stamp counter; `x~` means estimated
 - More cache sizes, and the L1 state of 486-class chips: WT, WB or off
@@ -18,7 +20,8 @@ change, how to build it, and what was tested on which machines.
 
 ## Mainboard
 
-- Estimated ISA bus clock
+- Estimated ISA, PCI and AGP bus clocks, shown only for a bus the board has
+- Write speed of video memory in mode 13h, Mode X and VESA mode 101h
 - "L2" is now only for caches in the processor package
 - "MB Cache" is used for cache on the system board
 - Memory timing for ROMs and caches
@@ -43,7 +46,7 @@ change, how to build it, and what was tested on which machines.
 ## Disk tests
 
 - ATA timing: register access, command time, 16-bit and 32-bit data
-- PIO mode estimated from the measured timing
+- PIO mode estimated from the measured timing; anything slower than PIO 0 counts as PIO 0
 - New read tests: 1, 8 and 63 sectors at a time, and random 4 KB
 - Changed the quick test to do a fixed number of samples so that quick tests on large
   storage devices are not slow tests

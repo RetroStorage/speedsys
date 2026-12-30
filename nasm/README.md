@@ -47,6 +47,8 @@ only the results.
 | `xt.c` | The new tests |
 | `cpu.h`, `xta.asm` | Processor detection: the logic, and the instructions it needs |
 | `isa.h` | The ISA bus clock test |
+| `pci.h` | The PCI and AGP clocks, and whether the board has an ISA bus |
+| `vga.h` | How fast video memory can be written |
 | `mbcache.h` | The mainboard cache test |
 | `memmap.h` | The memory test's window: the map, the times, the address of a fault |
 | `emu.h` | Is this an emulator or a virtual machine? |
@@ -56,10 +58,10 @@ only the results.
 | `vlbide.asm` | The probes `vlb.asm` uses, an unchanged copy from Douglar's VLBPIO (CC0) |
 | `ctrl.h` | Names the controller the boot drive is on |
 | `rom.h` | Video BIOS, system BIOS, option ROMs: segment, size, access time |
-| `tests/cputest.sh` | Runs `cpu.h`, `mbcache.h`, `isa.h`, `emu.h` and `memspeed.h` on Windows with made-up processors, caches, bus clocks, emulators and memory |
+| `tests/cputest.sh` | Runs `cpu.h`, `mbcache.h`, `isa.h`, `emu.h`, `memspeed.h` and `points.h` on Windows with made-up processors, caches, bus clocks, emulators, memory and graphs |
 | `tests/chiptest.c`, `tests/chiptest.sh` | Makes a .COM that runs `chip.h` alone, on boards without DOS (boot it with Flex BIOS's `test/comboot.asm`) |
 | `tests/isatest.c` | A small DOS program that writes the raw ISA timings to a file, for boards where the clock is wrong |
-| `pack.h`, `qr.h` | The results packed for the QR code, and the QR encoder |
+| `pack.h`, `points.h`, `qr.h` | The results packed for the QR code, the points of its graphs, and the QR encoder |
 | `tokens.txt` | Names that are sent as a number. **Only add lines at the end**: the line is the number |
 | `../tools/tokens.pl` | Puts `tokens.txt` into the program and the web script; `build.sh` runs it |
 | `makefile`, `speedsys.lnk` | The build for DOS: what `wmake` does, and the linker's options |
@@ -74,9 +76,23 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
 
 - Assembled with NASM instead of TASM.
 - **ISA bus clock.** Timed reads of port EDh with a growing delay between them
-  fall on multiples of the bus clock. "not found" means they showed no steady
-  step; the average read time is shown instead. It can read 1 or 2 % low,
+  fall on multiples of the bus clock. If they show no steady step, the screen has no
+  such line, and the report has "not measured" with the average read time. It can read 1 or 2 % low,
   probably because of memory refresh.
+- **PCI and AGP clocks**, the same way: timed reads of the ID of a device on that bus.
+  A line only names buses that are there and whose clock was found: `ISA/PCI/AGP : 8.33 / 33.33 / 66.67 MHz`.
+  - The AGP clock is the PCI clock times two. If only one of them can be measured, the other is
+    worked out from it and has a `~`. AGP is only named with a card in the slot.
+  - ISA is left out on boards whose south bridge has the LPC bus instead (`pc_lpc` in `pci.h` lists
+    them), and on Micro Channel machines. Port EDh still answers there, but not at an ISA clock.
+  - Not in V86 mode. In a chipset without a real PCI bus the reads fit no PCI clock, so there is no PCI clock then.
+  - Tested only with made-up timings (`tests/cputest.sh bctest`). 86Box doesn't imitate bus clocks. No real board yet.
+- **Video memory writes**, as `VGA write : 13h 7.4, X 7.4, 101h 14.0 MB/s`: mode 13h and Mode X (320x240, all four planes at
+  once) on any VGA, mode 101h if the VESA BIOS has it, with its window at A000h. The screen has writes of 32 bits, the report 8, 16
+  and 32. In Mode X the speed is that of the bytes written; each makes four pixels.
+  - The figure behind `VESA memory` is the original test, unchanged: 192 KB in each of modes 101h to 105h that the card
+    has, averaged. 102h and 104h have 16 colours, which is slower on many cards. Its conversion gives about 15 % less than the real speed.
+  - Seen in 86Box with four video cards. No real one yet.
 - **MB Cache**, the cache on the mainboard: size, access time next to the
   memory's, and WB (write-back) or WT (write-through). "L2" is only a cache the
   processor itself has. All of it is timed, not read from the chipset, so a
@@ -96,7 +112,7 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   16-bit data word and per 32-bit data access, and the time a command takes
   without touching the disk (CHECK POWER MODE).
 - **PIO estimate**, from the measured cycle times. A `~` marks it as an
-  estimate; `<PIO 0` is slower than PIO 0 allows. The "PIO" in the drive
+  estimate; anything slower than PIO 0 is `~PIO 0`, too. The "PIO" in the drive
   graph's heading is still the original one: what the drive says it can do.
 - **The memory test is optional.** It used to run before the memory graph. Now it comes
   after it: ENTER runs it, SPACE skips it, ESC ends the tests. With `HD` or `CD` on the
@@ -201,8 +217,8 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   on the screen and in the report.
 - **Where the new values are on the screen.** The ISA clock is below the external
   clock, only if one was found. MB Cache is below the memory bandwidth. The ATA
-  times are in the drive's window, below its speeds: register and command time,
-  then the 16-bit and 32-bit data speed (`NA` if 32-bit does not work). The
+  times are in the drive's window, below its speeds, one to a line: register access,
+  command time, 16-bit and 32-bit data speed (`NA` if 32-bit does not work). The
   PIO modes and times behind the data speeds, the 1/8/63 sector
   reads and the random 4 KB reads are only in the report and the QR code.
 - **Disk speeds above 9999 KB/s are in MB/s** with one decimal: `17.7 MB/s`
@@ -265,13 +281,19 @@ is a string of bits, highest first, filled up with zeros:
   for a name: 10 bits follow, its line in `tokens.txt`, counted from 0. Characters
   and names can be mixed.
 - *date*: 1 bit; if 1, year (2 digits), month, day in 7, 4, 5 bits, else text.
-- *curve*: num lowest, num highest, and unless they are equal 8 bits a point, 0
+- *curve*: num lowest, num highest, and unless they are equal the points, 0
   for the lowest to 255 for the highest, on a log scale: a value of
   2^e * (1 + m/1024) counts as 1024e + m.
+- *points*: 3 bits k. If k is 7, 8 bits a point. Else 8 bits for the first, then the differences:
+  0 and 3 bits for 1 to 8 points like the one before, or 1 and a number m, sent as m >> k ones,
+  a 0, and the low k bits of m. m = 0, 1, 2, 3 ... is a difference of -1, +1, -2, +2 ...
+
+Format 1, which 4.80 beta 1 of 29 December 2026 has, sent all points with 8 bits. It had no bus clocks but ISA and no
+video speeds, and the memory curves' extra sizes were at the end. `speedsys-code.js` reads both.
 
 | Contents | As |
 |---|---|
-| Format, 1 | 4 bits |
+| Format, 2 | 4 bits |
 | Version x 100; in a beta that x 100, plus its number (4.80 beta 1: 48001) | num |
 | Windows, V86 mode | 1 bit each |
 | Processor; MHz | text; num |
@@ -283,10 +305,12 @@ is a string of bits, highest first, filled up with zeros:
 | Processor benchmark x 100; memory bandwidth in 0.01 MB/s | num each |
 | BIOS; its date; mainboard; chipset; DOS | text; date; text each |
 | ISA clock period in 0.01 ns; 8-bit ISA read in ns | num each |
+| PCI clock period in 0.01 ns, whether it was worked out from AGP's; the same for AGP | num, 1 bit each |
 | MB Cache tested; if so KB (0: none found); 0 unknown, 1 write-through, 2 write-back; time per access of L1, MB Cache, memory in 0.1 ns | 1 bit; num; 2 bits; num each |
+| 32-bit writes to video memory in modes 13h, X and 101h in KB/s | num each |
 | Memory speeds present | 1 bit |
-| - with MMX; which of the blocks 4 KB to 2 MB stand for caches | 1 bit; 10 bits |
-| - move, read, write (then with MMX): the first 3 caches' speeds and the memory's, in 0.01 MB/s; all 11 blocks, 4 KB to 4 MB | num each; curve |
+| - with MMX; which of the blocks 4 KB to 2 MB stand for caches; sizes between two blocks: 0 none, 1 three (steps 5, 10, 17 of the graph's 25), 2 seven (also 2, 7, 14, 21) | 1 bit; 10 bits; 2 bits |
+| - move, read, write (then with MMX): the first 3 caches' speeds and the memory's, in 0.01 MB/s; all 11, 41 or 81 sizes from 4 KB to 4 MB | num each; curve |
 | Disk test: 0 none, 1 fast, 2 full. If not 0: | 2 bits |
 | - verify invalid; model; MB | 1 bit; text; num |
 | - maximum, average, random and track-to-track seek, random access, in 0.01 ms | num each |
@@ -297,13 +321,10 @@ is a string of bits, highest first, filled up with zeros:
 | - graphs for read, verify, write: points; if not 0, KB/s | num; curve |
 | PCI devices: how many; for each whether the vendor differs from the one before (8086h before the first), if so vendor; device, revision, and whether a subsystem follows: its device, then its vendor | num; 1, 16, 16, 8, 1, 16, 16 bits |
 | Memory modules: how many; for each SPD bytes 2-6, 9, 10, 13, 17, 18, 23, 25, 27-31, 126, 127; maker's bank, number; part number | 4 bits; 8 bits each; 3, 8 bits; text |
-| Option ROMs: how many; for each its address (2 KB steps from C0000h), size in 512 bytes, ns for one byte. The first codes end before this | 4 bits; 7, 8 bits; num |
+| Option ROMs: how many; for each its address (2 KB steps from C0000h), size in 512 bytes, ns for one byte. | 4 bits; 7, 8 bits; num |
 | VL-bus IDE controller: its number in `vlb.h`, 0 none. Then ns for one byte of the system BIOS | 5 bits; num |
-| 30 more sizes a memory curve, steps 5, 10, 17 of each doubling (the first codes end before this) | 1 bit |
-| - if 1, for each curve those points, on the curve's scale; its lowest and highest value then cover all points sent | 8 bits each |
-| - if 1, 40 more sizes, steps 2, 7, 14, 21; if so for each curve those points | 1 bit; 8 bits each |
-| Controller of the boot drive: 0 none or not known; 1 PCI, then its place in the list above, from 0; 2 the VL-bus one above; 3, then 0 `Legacy IDE`, 1 `VLB IDE` (older codes end before this) | 2 bits; num or 1 bit |
-| Emulator: its number in `emu.h`, 0 no sign of one, 31 possible (older codes end before this) | 5 bits |
+| Controller of the boot drive: 0 none or not known; 1 PCI, then its place in the list above, from 0; 2 the VL-bus one above; 3, then 0 `Legacy IDE`, 1 `VLB IDE` | 2 bits; num or 1 bit |
+| Emulator: its number in `emu.h`, 0 no sign of one, 31 possible | 5 bits |
 
 ## Processor detection: what was tested
 

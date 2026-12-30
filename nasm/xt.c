@@ -27,6 +27,7 @@ static struct xt __far *X;
 #define QR_BUF ((u8 __far *)MK_FP(X->work, 0))
 #include "qr.h"
 static u32 r_isa, r_isard;                          /* 0.01 ns; ns */
+static u32 r_pci, r_agp; static u8 r_pcest, r_agest;   /* 0.01 ns, 0 not known; worked out from the other */
 static struct dres {
     int ata, w32;                                   /* ATA part done; 32-bit: 1 works, -1 not */
     u32 reg, data, d32, cmd;                        /* ns: a register, a word, a dword, a command */
@@ -204,18 +205,17 @@ static void ata_tests(void)
     inp(io + 7);
     pit3();
 }
-/* The fastest PIO mode whose cycle the measured one reaches, within 5 %: -1 below PIO 0 */
+/* The fastest PIO mode whose cycle the measured one reaches, within 5 %; 0 for slower ones, too */
 static int pio(u32 ns, int reg)
 {
     static const u16 cd[5] = {600, 383, 240, 180, 120}, cr[5] = {600, 383, 330, 180, 120};
     const u16 *c = reg ? cr : cd; int m;
-    for (m = 4; m >= 0; m--) if (ns * 100 <= c[m] * 105UL) break;
+    for (m = 4; m > 0; m--) if (ns * 100 <= c[m] * 105UL) break;
     return m;
 }
 static void o_mode(u32 ns, int reg)
 {
-    int m = pio(ns, reg);
-    if (m < 0) o_s("<PIO 0"); else { o_s("~PIO "); o_c('0' + m); }
+    o_s("~PIO "); o_c('0' + pio(ns, reg));
 }
 static void o_pio(u32 ns, int reg) { o_u(ns); o_s(" ns, "); o_mode(ns, reg); }
 
@@ -289,11 +289,14 @@ void __far __cdecl a_base(u32 address);
 
 /* ---- output ---- */
 static void o_isa(void) { o_f(isa_mhz(r_isa), 2); o_s(" MHz ("); o_u((r_isa + 50) / 100); o_s(" ns)"); }
-static void isa_line(void)
+/* A bus that isn't there has no line, and none if PCI or AGP gave no clock */
+static void o_clk(u32 c, int est) { if (est) o_c('~'); o_f(isa_mhz(c), 2); }
+static void bus_lines(void)
 {
-    if (r_isa) o_isa();
-    else { o_s("not found, read "); o_u(r_isard); o_s(" ns"); }
-    line("ISA bus clock");
+    if (r_isa) { o_isa(); line("ISA bus clock"); }
+    else if (r_isard) { o_s("not measured, read "); o_u(r_isard); o_s(" ns"); line("ISA bus clock"); }
+    if (r_pci) { o_clk(r_pci, r_pcest); o_s(" MHz"); line("PCI bus clock"); }
+    if (r_agp) { o_clk(r_agp, r_agest); o_s(" MHz"); line("AGP bus clock"); }
 }
 static void o_ns(u32 v) { if (v < 100) o_f(v, 1); else o_u((v + 5) / 10); }
 static void o_mb_cache(void)
@@ -313,7 +316,7 @@ static void note_lines(void)
     if (c_v86) { o_s("V86 mode, may slow the tests"); line("Memory manager"); }
 }
 static void ctrl_line(void);
-static void sys_lines(void) { isa_line(); mb_line(); ctrl_line(); note_lines(); }
+static void sys_lines(void) { bus_lines(); mb_line(); ctrl_line(); note_lines(); }
 static void disk_lines(void)
 {
     int i;
@@ -339,40 +342,48 @@ static u8 ch_odd[8][2], ch_nodd;                    /* see chip.h */
 static u8 vl_id;                                    /* the VL-bus IDE controller; see vlb.h */
 /* What the box at the top shows of these tests: empty if there is nothing to show */
 static void take(char __far *to, int max) { int i; for (i = 0; i < max - 1 && o_buf[i]; i++) to[i] = o_buf[i]; to[i] = 0; o_clear(); }
+static void bus_text(void)                          /* "ISA/PCI/AGP  : 8.33 / 33.33 / 66.66 MHz" */
+{
+    static const char *const name[3] = {"ISA", "PCI", "AGP"}; static u32 c[3]; static u8 est[3]; int i, n = 0;
+    c[0] = r_isa; c[1] = r_pci; c[2] = r_agp; est[1] = r_pcest; est[2] = r_agest;
+    if (!r_isa && !r_pci && !r_agp) return;
+    o_c(13); o_c(23); o_c(3);
+    for (i = 0; i < 3; i++) if (c[i]) { if (n++) o_c('/'); o_s(name[i]); }
+    o_s(n == 1 ? " bus clock" : n == 2 ? " bus  " : "  "); o_s(": "); o_c(31);
+    if (n == 1 && r_isa) { o_isa(); return; }
+    for (i = n = 0; i < 3; i++) if (c[i]) { if (n++) o_s(" / "); o_clk(c[i], est[i]); }
+    o_s(" MHz");
+}
 static void box_text(void)
 {
-    if (r_isa) o_isa();
+    bus_text();
     take(X->isa, sizeof X->isa);
     if (m_ok) o_mb_cache();
     take(X->mb, sizeof X->mb);
 }
-/* A line in the drive's window, the first number under those above it */
+/* A line in the drive's window: the colon under those above it, one space, the value.
+ * 31 is speedsys.asm's half space */
 static void hd_line(int row, const char *label)
 {
-    const char *s; int n;
+    const char *s;
     if (l_t + o_n + 48 >= sizeof X->text || X->nlines >= 14) { o_clear(); return; }
     X->line[X->nlines++] = (u16)(FP_OFF(X) + ((char __near *)X->text - (char __near *)X) + l_t);
     T(17); T(11); T(22); T(53); T(row); T(18);
     for (s = label; *s; s++) T(*s);
-    T(23); T(76); T(':'); T(' '); T(' ');
-    for (n = 0; o_buf[n] && o_buf[n] != ' '; n++) ;
-    for (; n < 6; n++) T(' ');
-    for (s = o_buf; *s; s++) T(*s);
+    T(23); T(76); T(':'); T(' ');
+    for (s = o_buf; *s; s++) { T(*s); if (*s == ' ') T(31); }
     T(0);
     o_clear();
 }
 static void ata_lines(void)
 {
-    u32 a, b = 0;
-    if (!D.ata || !X->hrow) return;
-    o_u(D.reg); o_s(" ns"); if (D.cmd) { o_s(" / "); o_f(D.cmd / 100, 1); o_s(" us"); }
-    hd_line(X->hrow, D.cmd ? "ATA register/command" : "ATA register");
-    if (!D.data) { o_s("  not readable"); hd_line(X->hrow + 1, "ATA data"); return; }
-    a = 1953125UL / D.data;                         /* the PIO modes are in the report */
-    if (D.w32 > 0) b = 3906250UL / D.d32;
-    if (b && a <= 9999 && b <= 9999) { o_u(a); o_s(" / "); o_u(b); o_s(" KB/s"); }
-    else { o_kbs(a); o_s(" / "); if (b) o_kbs(b); else o_s("NA"); }
-    hd_line(X->hrow + 1, "ATA 16-bit/32-bit");
+    int row = X->hrow;
+    if (!D.ata || !row) return;
+    o_u(D.reg); o_s(" ns"); hd_line(row++, "ATA register access");
+    if (D.cmd) { o_f(D.cmd / 100, 1); o_s(" us"); hd_line(row++, "ATA command time"); }
+    if (D.data) o_kbs(1953125UL / D.data); else o_s("NA");      /* the PIO modes are in the report */
+    hd_line(row++, "ATA 16-bit data");
+    if (D.data) { if (D.w32 > 0) o_kbs(3906250UL / D.d32); else o_s("NA"); hd_line(row, "ATA 32-bit data"); }
 }
 /* The screen besides the box at the top: notes below it, the ROMs, and the drive just tested */
 static void lines(void) { l_start(0); note_lines(); rom_lines(); }
@@ -381,6 +392,7 @@ static void lines(void) { l_start(0); note_lines(); rom_lines(); }
  * then the next. Empty text: that was all. Piece 0 the machine,
  * 1 the ROMs, 2 to 9 a drive, then the QR code's text */
 static void code_text(int piece);
+static void vga_lines(void);
 static void report(void)
 {
     static struct dres now; static const char hex[] = "0123456789ABCDEF"; static const char *const st[] = {"", " WT", " WB", " off"};
@@ -407,7 +419,7 @@ static void report(void)
         X->nlines = 1;
         return;
     }
-    if (part == 1) { rom_report(); X->nlines = 2; return; }
+    if (part == 1) { vga_lines(); rom_report(); X->nlines = 2; return; }
     if (part < 2) part = 2;
     while (part <= 9 && !d_all[part - 2].ata && !d_all[part - 2].disk) part++;
     if (part > 9) { code_text(part - 10); X->nlines = part + 1; return; }
@@ -444,6 +456,8 @@ static void chip_id(void)
     if (micro_channel()) return;
     chip_find(pci, X->chip);
 }
+#include "pci.h"
+#include "vga.h"
 #include "vlb.h"
 #include "ctrl.h"
 #include "memspeed.h"
@@ -453,7 +467,7 @@ void __far __loadds __cdecl xt_main(struct xt __far *p)
 {
     X = p;
     switch (p->op) {
-    case XT_ISA:  isa_clock(); mb_cache(); rom_scan(); vlb_id(); box_text(); break;
+    case XT_ISA:  isa_clock(); bus_clocks(); mb_cache(); rom_scan(); vlb_id(); box_text(); break;
     case XT_SHOW: lines(); break;
     case XT_DISK: ata_tests(); disk_tests(); D.port = X->port; D.slave = X->slave; d_all[X->drive & 7] = D; lines(); ata_lines(); break;
     case XT_REP:  report(); break;
@@ -466,6 +480,7 @@ void __far __loadds __cdecl xt_main(struct xt __far *p)
     case XT_CHIP:  chip_id(); break;
     case XT_CTRL:  ctrl_id(); break;
     case XT_MEM:   mem_map(); break;
+    case XT_VGA:   vga_tests(); vga_text(); take(X->vga, sizeof X->vga); break;
     case XT_RATIO: cpu_ratio(); break;
     }
 }
