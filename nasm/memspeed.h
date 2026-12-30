@@ -26,9 +26,14 @@ static u32 sp_time(u32 at, u32 kb, u16 n, int mode)
     return (u16)(c0 - c1) * 8381UL / n;
 }
 static u16 sp_net(u32 t) { t = t > sp_base ? t - sp_base : 1; return t > 65000UL ? 65000U : (u16)t; }
-static void sp_start(void)
+/* have: KB of extended memory */
+static void sp_start(u32 have)
 {
     u32 chip = X->c_l1st == 3 ? 0 : X->l1kb, kb;
+    /* Write-back caches are still full of what the tests before wrote. Each first read would have to
+     * write some of that back, and the first box would look slow. So read enough to get it all out */
+    for (kb = 8192; kb > have; kb >>= 1) ;
+    if (kb) { a_base(0x110000UL); a_walk((u16)(kb * 4), 0, kb * 1024 - 64, 64, 0, 0); }
     memset(sp_t, 0, sizeof sp_t); memset(sp_mark, 0, sizeof sp_mark); sp_ratio = 0;
     sp_l1 = chip != 0; sp_kb = 0;
     if (m_ok && m_kb) {                             /* 4 times L1, but no more than half of the MB Cache if that is enough */

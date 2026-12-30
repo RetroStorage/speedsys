@@ -24,10 +24,15 @@ static const struct sys S[] = {
  {"386, ISA memory at 8 MB",   12,  0,  64, 0, 8, 8,12, 0, 60, 180,1500, "MB 9-11 slow 9-11"},
  {"486, a slower bank",        16,  8, 256, 0, 0,12,16,15, 75, 210, 380, "slow 13-15"},
  {"K6, 64 KB L1, 512 KB",     128, 64, 512, 0,64, 0,0,  5, 55, 150, 0, "MB 65-127"},
+ {"M II, no MB Cache",        32, 64,   0, 0, 0, 0,0,  7,  0, 334, 0, ""},
+ {"Pentium, 2 MB cache",      64, 16,2048, 0, 0, 0,0,  8, 30, 170, 0, ""},
+ {"486, 2 MB",                 2,  8, 256, 0, 0, 0,0, 15, 75, 210, 0, ""},
  {"86Box",                     32, 16, 512, 0, 0, 0,0, 20, 20,  29, 0, ""},
  {0}};
-static const struct sys *C; static double tm; static u32 base = 0x110000UL, tag[2][65536];
+static const struct sys *C; static double tm; static u32 base = 0x110000UL, tag[2][131072];
+static u8 dirty[2][131072];                          /* written, and not yet in memory */
 static void a_base(u32 a) { base = a; }
+static void wback(int c, u32 i) { if (dirty[c][i]) { dirty[c][i] = 0; tm += C->ram * 1.1; } }
 static void a_walk(u16 r, u32 pos, u32 mask, u32 step, u32 flip, int mode)
 {
     u32 n = r * 4UL, a, ln, mb; int h1, h2;
@@ -40,8 +45,8 @@ static void a_walk(u16 r, u32 pos, u32 mask, u32 step, u32 flip, int mode)
             if (h1 && tag[0][ln % (C->l1 * 64UL)] == ln) tm += C->t1;
             else {
                 if (h2 && tag[1][ln % (C->kb * 64UL)] == ln) tm += C->t2;
-                else { tm += (C->to && mb >= C->from && mb < C->to ? C->slow : C->ram) * (100 + rand() % 8) / 100.; if (h2) tag[1][ln % (C->kb * 64UL)] = ln; }
-                if (h1) tag[0][ln % (C->l1 * 64UL)] = ln;
+                else { tm += (C->to && mb >= C->from && mb < C->to ? C->slow : C->ram) * (100 + rand() % 8) / 100.; if (h2) { tag[1][ln % (C->kb * 64UL)] = ln; wback(1, ln % (C->kb * 64UL)); } }
+                if (h1) { tag[0][ln % (C->l1 * 64UL)] = ln; wback(0, ln % (C->l1 * 64UL)); }
             }
         }
         pos = pos + step & mask;
@@ -65,8 +70,9 @@ int main(void)
     for (C = S; C->name; C++) {
         memset(tag, 255, sizeof tag); tm = 0; x.l1kb = C->l1; m_ok = 1; m_kb = C->kb;
         nb = (C->mb - 1) * 4UL - 1; for (per = 1; (nb + per - 1) / per > SP_N; per *= 2) ;
-        a_walk(16384, 0, 0xFFFC0UL, 64, 0, 0);     /* what was there before stays in the cache */
-        sp_start(); for (b = 0; b < nb; b++) sp_block(0x110000UL + (b << 18), (u16)(b / per)); sp_judge((u16)((nb + per - 1) / per));
+        a_walk(16384, 0, C->mb < 3 ? 0x7FFC0UL : 0xFFFC0UL, 64, 0, 0);     /* what was there before stays in the cache */
+        memset(dirty, 1, sizeof dirty);             /* and all of it was written to */
+        sp_start(nb * 256); for (b = 0; b < nb; b++) sp_block(0x110000UL + (b << 18), (u16)(b / per)); sp_judge((u16)((nb + per - 1) / per));
         got[0] = 0; b = (nb + per - 1) / per; range(got, "L1", SP_L1, (u16)b, per); range(got, "MB", SP_MB, (u16)b, per); range(got, "slow", SP_SLOW, (u16)b, per);
         printf("%s %-28s %-24s %4.1f s\n", strcmp(got, C->want) ? (bad++, "WRONG") : "ok   ", C->name, got, tm / 1e9);
     }

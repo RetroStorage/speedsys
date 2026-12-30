@@ -128,7 +128,8 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   - The sums are kept for each box, so a fault now has an address: its box turns red.
   - The result is shown in that window until a key is pressed. The line and bar above the memory graph are gone.
   - Before the first step, each 256 KB is timed: 1 KB again and again (L1), a block that only fits the MB Cache, and a
-    first read (the memory itself). Boxes that are slower than the others, or not cached while others are, stay yellow, and
+    first read (the memory itself). Up to 8 MB is read before that, to empty write-back caches of what earlier tests
+    wrote: a Cyrix M II's 64 KB had made its first box look 2.1 times slower. Boxes that are slower than the others, or not cached while others are, stay yellow, and
     the window and the report say where. If no part is cached, none is marked. It is not in the QR code.
   - Checked with made-up boards and with planted times in 86Box, whose memory is all alike. Not yet on a real PC.
   - In 86Box: 8, 32 and 192 MB, with and without a drive, skipped, ended and in a loop. Two bits

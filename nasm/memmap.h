@@ -147,7 +147,7 @@ static void mem_map(void)
         o_s(". The contents are kept."); mm_line(10, 7, "");
         if (!X->m_loop) { o_s("Colours: steps. Green: good. Red: a fault."); mm_line(33, 7, ""); }
         judged = X->m_loop > 1;                     /* once is enough */
-        if (!judged) { pit2(); sp_start(); }
+        if (!judged) { pit2(); sp_start(X->m_total >> 8); }
     }
     if (!judged) {                                  /* a block at a time; its box when all of it is timed */
         sp_block(X->m_base + (b ? (X->m_total << 2) - ((u32)(mm_nb - b) << 18) : 0), b / mm_per);
