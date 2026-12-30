@@ -48,6 +48,7 @@ only the results.
 | `cpu.h`, `xta.asm` | Processor detection: the logic, and the instructions it needs |
 | `isa.h` | The ISA bus clock test |
 | `mbcache.h` | The mainboard cache test |
+| `memmap.h` | The memory test's window: the map, the times, the address of a fault |
 | `chip.h` | Names the chipset of a board from before PCI |
 | `vlb.h`, `vlb.asm` | Names a 386 or 486 board's VL-bus IDE controller |
 | `vlbide.asm` | The probes `vlb.asm` uses, an unchanged copy from Douglar's VLBPIO (CC0) |
@@ -95,6 +96,16 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
 - **PIO estimate**, from the measured cycle times. A `~` marks it as an
   estimate; `<PIO 0` is slower than PIO 0 allows. The "PIO" in the drive
   graph's heading is still the original one: what the drive says it can do.
+- **The memory test is optional.** It used to run before the memory graph. Now it comes
+  after it: ENTER runs it, SPACE skips it, ESC ends the tests. With `HD` or `CD` on the
+  command line it is left out; `L` runs it in any case, in a loop. The test is the same: add up
+  extended memory, change every dword nine times so that the old contents come back, add it up again.
+  - The drive's window shows it at work: a map with a box for every 256 KB (more from 128 MB on)
+    that takes a new colour with each step, the address, the speed and the time left. The speed
+    is that of the test, not of the memory.
+  - The sums are kept for each box, so a fault now has an address: its box turns red.
+  - In 86Box: 8, 32 and 192 MB, with and without a drive, skipped, ended and in a loop. Two bits
+    changed on purpose were found in the right boxes. No real board yet.
 - **More disk tests:** sequential reads of 1, 8 and 63 sectors at a time, and
   random 4 KB reads. They only read.
 - **Chipsets of 386 and 486 boards without PCI**, as `Chipset : OPTi 82C495`.

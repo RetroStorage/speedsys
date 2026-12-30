@@ -440,6 +440,7 @@ static void chip_id(void)
 }
 #include "vlb.h"
 #include "ctrl.h"
+#include "memmap.h"
 
 void __far __loadds __cdecl xt_main(struct xt __far *p)
 {
@@ -457,6 +458,7 @@ void __far __loadds __cdecl xt_main(struct xt __far *p)
     case XT_CPU:   cpu_id(); break;
     case XT_CHIP:  chip_id(); break;
     case XT_CTRL:  ctrl_id(); break;
+    case XT_MEM:   mem_map(); break;
     case XT_RATIO: cpu_ratio(); break;
     }
 }

@@ -1077,6 +1077,7 @@ MesPressAnyKey     db 22,3,32,17,7+8,'Press ',17,2+8,'ESC',17,7+8,' to exit.',0
 MesPressC          db 22,3,31,17,7+8,'Press ',17,2+8,'C',17,7+8,'- add comments, ',17,2+8,'S',17,7+8,'- Save As... or',17,2+8,' ENTER',17,7+8,'.',0
 MesPressR          db 22,3,32,17,7+8,'Press ',17,2+8,'R',17,7+8,' for report, ',17,2+8,'Q',17,7+8,' for QR code.',0
 MesQRLong          db 22,3,31,17,4,'Results too long for a QR code.',0
+MesAskMem          db 22,3,32,17,7+8,'Press ',17,2+8,'ENTER',17,7+8,' to test memory, ',17,2+8,'SPACE',17,7+8,' to skip it.',0
 MesPressDriveSl    db 22,3,32,17,7+8,'Use keys: ',17,2+8,25,24,' ',25,25,' ENTER SPACE ESC',17,7+8,'.',0
 MesPressI          db 22,3,33,17,7+8,'Press ',17,2+8,'I',17,7+8,' for PCI/PnP info, ',17,2+8,'ESC',17,7+8,' to exit.',0
 MesPressIM         db 22,3,33,17,7+8,'Press ',17,2+8,'I',17,7+8,' for PCI/PnP, ',17,2+8,'M',17,7+8,' for memory, ',17,2+8,'ESC',17,7+8,' to exit.',0
@@ -1131,9 +1132,6 @@ DisablePnP         db 0
 
 MemTestExit        db 0
 MemTestErr         dd 0
-MesErrorMemAdress  db 17,7+8,22,63,36,19,'Number of passes:'
-NumPasses          times 5 db 0
-                   db 0
 
 MesBlockTest       db 19,17,7+8,22,63
 CorrectIfMemErr2   db 36,'Results testing memory-timing',22,98,36,'(MB/s)',22,60,58,31
@@ -4419,7 +4417,6 @@ VideoTestStart:
           call    HkalaMashMSB
           call    MahtabMemSpeed
           call    InitXMSAccess
-          call    CheckMemory
 
 NextMemTest:
           mov     si,MesBlockTest
@@ -4666,6 +4663,9 @@ CacheForSpeedNotFound:
           call    ColorStr6x8
 
 NotTestCache:
+          call    XtMemTest
+          cmp     al,1Bh
+          jz      CDErrExit
 MemTestComplite:
 ConfigError4:
 GoToTestHDD:
@@ -11628,6 +11628,88 @@ CanNotDetectMemAndCacheSpeed:
           ret
 ; ENDP MemTimingTest
 
+; The test of extended memory. As with the drive test, one is asked first; with a
+; drive test from the command line it is left out, with L it runs in any case.
+; al: 1Bh if all tests are to end
+XtMemTest:
+          cmp     byte [PriznMemLoop],1
+          jz      short XtMemStart
+          cmp     byte [SkipDriveSelect],0
+          jnz     short XtMemNo
+          call    ClearWindowMesages
+          mov     si,MesAskMem
+          call    ColorStr6x8
+XtMemAsk:
+          call    GetCh
+          cmp     al,1Bh
+          jz      short XtMemNoKey
+          cmp     al,0x20
+          jz      short XtMemNo
+          cmp     al,0Dh
+          jnz     short XtMemAsk
+XtMemStart:
+          call    ClearWindowMesages
+          mov     si,MesESC
+          call    ColorStr6x8
+          call    InitXMSAccess         ; its 4 GB limits, in case the BIOS changed them
+          call    CheckMemory
+          cmp     al,1Bh
+          jz      short XtMemNoKey
+          cmp     byte [XT_mbad],0
+          jz      short XtMemNoFault
+          call    ClearWindowMesages
+          mov     al,2
+          call    XtMemMap
+          cmp     byte [SkipDriveSelect],0
+          jnz     short XtMemNoFault
+          call    GetCh
+XtMemNoFault:
+          call    ClearRightScreen
+XtMemNo:
+          call    ClearWindowMesages
+          mov     si,MesESC
+          call    ColorStr6x8
+          xor     al,al
+XtMemNoKey:
+          ret
+
+; The test's window: al = 0 at the start of a pass, 1 a block done, 2 the end
+XtMemMap:
+          pushad
+XtMemMapMore:
+          mov     [XT_mwhat],al
+          mov     ax,13                 ; XT_MEM
+          call    XtRun
+          mov     cx,[XT_nlines]
+          jcxz    XtMemNoLines
+          mov     di,XT_line
+XtMemNextLine:
+          mov     si,[di]
+          call    ColorStr6x8
+          inc     di
+          inc     di
+          loop    XtMemNextLine
+XtMemNoLines:
+          mov     si,XT_mbox
+          mov     di,2
+XtMemNextBox:
+          mov     ax,[si]
+          mov     bx,[si+2]
+          mov     cx,[si+4]
+          mov     dx,[si+6]
+          movzx   bp,byte [si+8]
+          jcxz    XtMemNoBox
+          call    Rectangle
+XtMemNoBox:
+          add     si,9
+          dec     di
+          jnz     short XtMemNextBox
+          mov     al,3
+          cmp     byte [XT_mmore],0
+          jnz     XtMemMapMore
+          popad
+          ret
+
 CheckMemory:
           cmp     byte [PriznMemLoop],1
           jz      short LoopMemTestDetected
@@ -11652,6 +11734,13 @@ NextLoopMemTest:
           xor     bp,bp
           call    Rectangle
           mov     word [ForMemPrgBar],0
+          mov     byte [XT_mstep],0
+          mov     byte [MemTestExit],0
+          mov     eax,[cs:AdrHMS]
+          mov     [XT_mbase],eax
+          mov     eax,[XMSmemLength]
+          sub     eax,64*1024
+          mov     [XT_mtotal],eax
 
           cmp     byte [PriznMemLoop],1
           jnz     short NormalMemTest
@@ -11659,7 +11748,7 @@ NextLoopMemTest:
           inc     dword [MemCheckCounter]
           mov     eax,[MemCheckCounter]
           cmp     eax,99999
-          jz      short MemTestPass
+          jz      MemTestPass
           mov     di,NumMemCounter
           mov     cx,5
           call    BinToAscDecH
@@ -11668,6 +11757,10 @@ NextLoopMemTest:
           call    ColorStr6x8
 
 NormalMemTest:
+          mov     eax,[MemCheckCounter]
+          mov     [XT_mloop],eax
+          mov     al,0
+          call    XtMemMap
           call    GetCheckSum
           mov     [MemCheckSum],ebx
           jc      short TestingMemSkipped
@@ -11693,44 +11786,30 @@ NormalMemTest:
           jc      short TestingMemSkipped
           cmp     ebx,[MemCheckSum]
           jnz     short CheckMemFailed
+          cmp     byte [XT_mbad],0
+          jnz     short CheckMemFailed
           cmp     byte [PriznMemLoop],1
           jnz     short MemTestPass
           call    WriteRndToMem
           jmp     NextLoopMemTest
 
 CheckMemFailed:
-          call    PrnMemErrRes
+          mov     byte [XT_mbad],1
           mov     si,MesMemErr
           jmp     short ExitMemTest
 TestingMemSkipped:
           mov     si,MesMemSkipped
           call    ColorStr6x8
-          cmp     al,1Bh
-          jz      CDErrExit
-          jmp     short SkippedMemTest
+          jmp     short SkippedMemTest  ; al: the key
 MemTestPass:
           mov     si,MesMemDone
 ExitMemTest:
           call    ColorStr6x8
+          xor     al,al
 SkippedMemTest:
           call    ClearWindowMesages3
           ret
 ; ENDP CheckMemory
-
-PrnMemErrRes:
-          cmp     byte [PriznMemLoop],1
-          jnz     short CycleMemTestDetected
-          mov     eax,[MemCheckCounter]
-          mov     cx,5
-          mov     di,NumPasses
-          call    BinToAscDecH
-          call    NZInMes
-          mov     si,MesErrorMemAdress
-          call    ColorStr6x8
-          add     byte [CorrectIfMemErr1],2
-CycleMemTestDetected:
-          ret
-; ENDP PrnMemErrRes
 
 MemCheckProgressBar:
           push    ax
@@ -11745,6 +11824,7 @@ MemCheckProgressBar:
           mov     bp,2+8
           call    Rectangle
           add     word [ForMemPrgBar],3
+          inc     byte [XT_mstep]
           pop     dx
           pop     bx
           pop     cx
@@ -11903,6 +11983,11 @@ DetectKeyPressed:
           pushf
           push    si
           push    ebx
+          mov     [XT_msum],ebx
+          lea     eax,[ecx-1]
+          mov     [XT_mleft],eax
+          mov     al,1
+          call    XtMemMap
           call    WaitingAndGetCh
           cmp     al,1Bh
           jz      short KeyDetect

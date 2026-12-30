@@ -40,7 +40,7 @@ MesHelp            db 13,10,10,'Usage: SPEEDSYS {[<HD[drive#] [WT]> or <CD[drive
                    db 13,10,'       WT          : Perform HDD write speed testing (destructive!).'
                    db 13,10,'       SM          : Skip memory benchmark.'
                    db 13,10,'       SP          : Skip ISA/PnP devices detection.'
-                   db 13,10,'       L           : Loop memory test (continuous).'
+                   db 13,10,'       L           : Run the memory test without asking, in a loop.'
                    db 13,10,'       PCX:filename: After tests save screen image into PCX file.'
                    db 13,10,'       REP:filename: After tests create text report file.'
                    db 13,10,'       R           : Automatically create report and exit.'

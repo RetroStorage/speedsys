@@ -44,6 +44,12 @@ struct xt {
     char isa[24], mb[32], ide[34];  /* out, the values for the screen; empty: no line */
     unsigned long mem[6][70];       /* from the memory graph: 7 sizes between each two of memres, 0 not measured */
     unsigned char hrow;             /* XT_DISK: the first free row in the drive's window */
+    /* the memory test's window: memmap.h */
+    unsigned char  m_what, m_step;  /* in: what to do; which step, from 0 */
+    unsigned long  m_loop;          /* in: which pass of an endless test, or 0 */
+    unsigned long  m_base, m_total, m_left, m_sum;  /* in: first address; dwords in all, still to do; their sum */
+    unsigned char  m_more, m_bad;   /* out: more boxes to draw; a fault was found */
+    struct { unsigned short x, y, w, h; unsigned char col; } m_box[2];      /* out: boxes to draw, w 0: none */
 };
 #pragma pack(pop)
 #define XT_ISA   0                  /* ISA clock and mainboard cache; needs memmb, l1kb-l3kb, 4 GB limits */
@@ -58,4 +64,5 @@ struct xt {
 #define XT_REP   9                  /* text for the report, a piece at a time; see report() */
 #define XT_READ  10                 /* checks the linear read speed; see read_check() */
 #define XT_CTRL  12                 /* the boot drive's controller; needs port, hrow: see ctrl.h */
+#define XT_MEM   13                 /* the memory test's window; see memmap.h */
 #define XT_CHIP  11                 /* the chipset of a board from before PCI */

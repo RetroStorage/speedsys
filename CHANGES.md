@@ -26,6 +26,12 @@ change, how to build it, and what was tested on which machines.
 - ROM list: segment, size and access time
 - The BIOS line is no longer missing with MR BIOS, and Flex BIOS is recognised
 
+## Memory test
+
+- Comes after the memory graph and is optional, like the drive test
+- Shows a live map of memory while it runs, with address, speed and time left
+- A fault is shown with its address range
+
 ## Disk controller
 
 - Try to identify the main storage controller: PCI IDE or SCSI, a named VL-bus chip,
