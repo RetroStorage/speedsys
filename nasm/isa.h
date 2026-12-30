@@ -1,6 +1,6 @@
 /* ISA bus clock. Also used by tests/isatest.c */
 /* ---- timed loops, built here so the delay adds no jump of its own ---- */
-#define BC_NOPS 1400
+#define BC_NOPS 3000                                /* 28 delays of up to 50 NOPs, behind up to 1600 */
 static u8 bc_code[BC_NOPS + 48];
 /* Timer counts for n rounds of: reads x IN AL,DX; CLC or none; NOPs */
 static u16 bc_run(u16 port, u16 n, u16 nops, int clc, int reads)
@@ -21,16 +21,19 @@ static u16 bc_run(u16 port, u16 n, u16 nops, int clc, int reads)
     _disable(); c0 = pit(); f(); c1 = pit(); _enable();
     return (u16)(c0 - c1);
 }
+#ifndef BC_MODEL                                    /* tests/bctest.c has its own */
 /* One round in 0.01 ns */
 static u32 bc_round(u16 port, u16 nops, int clc, int rd)
 {
     u16 a = bc_run(port, 2049, nops, clc, rd), b = bc_run(port, 1, nops, clc, rd);
     return a > b ? (u32)(a - b) * 41905UL / 1024 : 0;
 }
+#endif
 
 /* ---- ISA clock ---- */
 #define BC_N 56
 static u32 bc_t[BC_N];
+static u16 bc_base;                                 /* NOPs before the first delay */
 /* How far the times lie from multiples of c, in thousandths of c: 250 for a wrong clock */
 static u16 bc_score(u32 c)
 {
@@ -64,8 +67,8 @@ static u32 bc_sweep(u16 port, u16 ns)
     l0 = bc_round(port, 0, 0, 0); nop = bc_round(port, 16, 0, 0);
     nop = nop > l0 ? (nop - l0) / 16 : 1; if (!nop) nop = 1;
     step = (u16)((ns + nop - 1) / nop);
-    if (step > BC_NOPS / (BC_N / 2)) step = BC_NOPS / (BC_N / 2);
-    for (i = 0; i < BC_N; i++) bc_t[i] = bc_round(port, i / 2 * step, i & 1, 1);
+    if (step > 50) step = 50;
+    for (i = 0; i < BC_N; i++) bc_t[i] = bc_round(port, bc_base + i / 2 * step, i & 1, 1);
     pit3();
     return l0;
 }
@@ -73,12 +76,24 @@ static u32 bc_sweep(u16 port, u16 ns)
 static u32 isa_mhz(u32 c) { return (10000000UL + c / 2) / c; }
 /* An I/O cycle starts on a bus clock edge, so a loop with an ISA read in it
  * takes whole bus clocks whatever delay is added. Port EDh is unused on a
- * PC and goes to the ISA bus. */
+ * PC and goes to the ISA bus. A chipset can make the CPU wait between two reads (I/O
+ * recovery). Delays within that wait change nothing, so if no clock shows, a second try
+ * starts with the last one of those. */
 static void isa_clock(void)
 {
-    u32 l0 = bc_sweep(0xED, 2500);
+    u32 l0, first; u16 n;
+    bc_base = 0;
+    l0 = bc_sweep(0xED, 2500); first = bc_t[0];
+    r_isard = first > l0 ? (first - l0 + 50) / 100 : 0;         /* one 8-bit read, ns */
     r_isa = bc_clock(28000, 1800);
     if (r_isa < 8000 || r_isa > 27500) r_isa = 0;
-    r_isard = bc_t[0] > l0 ? (bc_t[0] - l0 + 50) / 100 : 0;     /* one 8-bit read, ns */
+    if (r_isa) return;
+    pit2();
+    for (n = 0; n < 1600 && bc_round(0xED, n + 16, 0, 1) < first + 3000; ) n += 16;
+    pit3();
+    if (!n || n >= 1600) return;                                /* no wait, or a port without a bus clock */
+    bc_base = n; bc_sweep(0xED, 2500); bc_base = 0;
+    r_isa = bc_clock(28000, 1800);
+    if (r_isa < 8000 || r_isa > 27500) r_isa = 0;
 }
 

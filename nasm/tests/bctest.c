@@ -10,6 +10,21 @@ static u32 r_isa, r_isard;
 static u16 pit(void) { return 0; }
 static void pit2(void) {}
 static void pit3(void) {}
+#define BC_MODEL
+static double edge(double t, double c);
+static double w_nop, w_isa, w_ref; static int w_read, w_rec;    /* ns; ISA clocks for a read and for the wait after it */
+/* isa_clock()'s reads: a cycle starts on a bus clock edge, and not before the last one's wait is over */
+static u32 bc_round(u16 port, u16 nops, int clc, int rd)
+{
+    double d = 20 + (nops + clc * 2) * w_nop, t = 0, a = 0, free = 0; int i;
+    if (!rd) return (u32)(d * 100);
+    for (i = 0; i < 2148; i++) {
+        if (i == 100) a = t;
+        t += d; if (t < free) t = free;
+        t = edge(t, w_isa) + w_read * w_isa; free = t + w_rec * w_isa;
+    }
+    return (u32)((int)((t - a) * (1 + w_ref) / 838.1 + (rand() % 3 - 1) * .5) * 838.1 / 2048 * 100);
+}
 #include "../isa.h"
 /* PCI or AGP, clock by clock: the CPU asks on an edge of its own bus, the cycle starts on the next edge of
  * the slot's bus and takes some of its clocks, the CPU goes on at an edge of its own. ns; bus 0: answers at once */
@@ -18,7 +33,7 @@ static void slot(double cpu, double fsb, double bus, int clocks, double loop, u1
 {
     double nop = cpu / 2, t, a; int k, i, step;             /* two NOPs a clock */
     if (nop < .15) nop = .15;
-    step = (int)((want / 100.0 + nop - .01) / nop); if (step < 1) step = 1; if (step > BC_NOPS / (BC_N / 2)) step = BC_NOPS / (BC_N / 2);
+    step = (int)((want / 100.0 + nop - .01) / nop); if (step < 1) step = 1; if (step > 50) step = 50;
     for (k = 0; k < BC_N; k++) {
         for (t = a = 0, i = 0; i < 2148; i++) {
             if (i == 100) a = t;
@@ -49,6 +64,22 @@ static int slots(void)
     }
     return bad;
 }
+/* All of isa_clock(), with an I/O recovery wait */
+static int waits(void)
+{
+    static const struct { double nop, isa; int read, rec, want; } w[] = {
+        {3.33, 119.8, 6, 8, 1}, {3.33, 119.8, 6, 4, 1}, {3.33, 119.8, 6, 3, 1}, {3.33, 159.7, 6, 4, 1}, {3.33, 159.7, 6, 8, 1}, {6.65, 119.8, 6, 8, 1}, {15, 125, 6, 8, 1},
+        {3.33, 119.8, 6, 0, 1}, {1.5, 120, 6, 8, 1}, {1, 120, 6, 8, 1}, {1, 120, 6, 1, 1}, {.5, 120, 6, 0, 1}, {3.33, 0, 0, 0, 0}, {.5, 0, 0, 0, 0}};
+    int i, r, ok, bad = 0, n = sizeof w / sizeof *w; double m;
+    for (i = 0; i < n; i++) for (r = 0; r <= 2; r++) {
+        w_nop = w[i].nop; w_isa = w[i].isa; w_read = w[i].read; w_rec = w[i].rec; w_ref = r / 100.0;
+        isa_clock(); m = r_isa / 100.0;
+        ok = w[i].want ? fabs(m - w_isa) < w_isa * .025 : !r_isa;
+        if (!ok) bad++;
+        printf("%-5s ISA %6.2f ns, wait of %d clocks, NOP %.2f ns, refresh %d%%: found %.2f, read %lu ns\n", ok ? "ok" : "WRONG", w_isa, w_rec, w_nop, r, m, r_isard);
+    }
+    return bad;
+}
 int main(void)
 {
     /* CPU bus MHz x 100, divisor; ISA clocks for a read; CPU clock, ns x 100 */
@@ -59,7 +90,7 @@ int main(void)
     for (i = 0; i < n; i++) for (ref = 0; ref <= 2; ref++) {            /* memory refresh takes 0, 1, 2 % */
         double c = 1e5 * m[i].div / m[i].bus * 100 / 100, t, nop = m[i].cpu / 100.0, step; u32 want, got; int ok;
         c = 1e5 / m[i].bus * m[i].div;                                  /* ns */
-        step = (int)((25 + nop - .01) / nop); if (step > BC_NOPS / (BC_N / 2)) step = BC_NOPS / (BC_N / 2);
+        step = (int)((25 + nop - .01) / nop); if (step > 50) step = 50;
         for (k = 0; k < BC_N; k++) {
             t = 60 + (k / 2 * step + (k & 1) * 2) * nop;
             t = ((int)((t + m[i].read * c) / c) + 1) * c * (1 + ref / 100.0);
@@ -73,6 +104,6 @@ int main(void)
             (got + 50) / 100, got ? isa_mhz(got) / 100 : 0, got ? isa_mhz(got) % 100 : 0);
     }
     printf("%d ISA clocks, %d wrong\n", n * 3, bad);
-    bad += slots();
+    bad += slots() + waits();
     return bad != 0;
 }

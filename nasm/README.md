@@ -77,7 +77,10 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
 
 - Assembled with NASM instead of TASM.
 - **ISA bus clock.** Timed reads of port EDh with a growing delay between them
-  fall on multiples of the bus clock. If they show no steady step, the screen has no
+  fall on multiples of the bus clock. Many chipsets add a wait between two I/O accesses (I/O recovery), which
+  hides short delays, so if no clock shows, a second try starts behind that wait. The wait is part of the
+  read time shown. The second try is only tested with made-up timings (`tests/bctest.c`); it was
+  added for a 430TX board, whose reads took 1662 ns. If there is still no steady step, the screen has no
   such line, and the report has "not measured" with the average read time. It can read 1 or 2 % low,
   probably because of memory refresh.
 - **PCI and AGP clocks**, the same way: timed reads of the ID of a device on that bus.
