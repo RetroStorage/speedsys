@@ -80,5 +80,8 @@ XT_dport  times 16 dw 0
 XT_nctl   db 0
 XT_order  times 24 db 0
 XT_ctl    times 6*34 db 0
+XT_aport  times 4 dw 0
+XT_asize  times 8 dd 0
+XT_match  db 0
 XT_empty  db 0
 XT_end:

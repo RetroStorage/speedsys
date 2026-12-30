@@ -790,7 +790,7 @@ TotalVideoMem      times 3 db 0
                    db 32,31,'MB',0
 
 MesVideoMemSpeed   db ' (',0
-NumVideoSpeedVGA   times 7 db 0
+NumVideoSpeedVGA   times 6 db 0             ; as SpeedToAsc has it
                    db 32,31,'KB/s)',0
 
 MesVideo           db 13,23,3,'VESA OEM     : ',31
@@ -3755,6 +3755,12 @@ NotVesaSupport:
           shl     eax,6
           mov     cx,6
           mov     di,TotalVESAMem
+          mov     byte [di+8],'K'
+          cmp     eax,9999
+          jbe     short VESAMemInKB
+          shr     eax,10
+          mov     byte [di+8],'M'
+VESAMemInKB:
           call    BinToAscDecH
 
           mov     ax,[NvidiaMem]
@@ -3791,8 +3797,8 @@ VESAMemPresent:
           div     ecx
 
           mov     di,NumVideoSpeedVGA
-          mov     cx,7
-          call    BinToAscDecH
+          mov     cx,6
+          call    SpeedToAsc
           mov     si,NumVideoSpeedVGA
           call    NonZeroPrn
           call    ColorStr6x8
@@ -14762,47 +14768,28 @@ ErorReadInGetRealName:
 ; ENDP GetRealATAName
 
 ; A BIOS that reads by DMA may leave the drive's registers alone, and the check
-; above finds nothing. One BIOS drive and one ATA drive of the same size are
-; the same drive.
+; above finds nothing. match.h asks the BIOS, or compares the drives' sizes
 MatchOnlyDrive:
           pushad
-          cmp     byte [NumberDrives],1
-          jnz     short MatchDone
-          cmp     byte [AtaDrive],1
-          jnz     short MatchDone
-          mov     si,AtaAtapiPM
-          mov     cx,8
-MatchNext:
-          cmp     word [si],8000h
-          jz      short MatchSize
-          add     si,NumDriveName1-NumDriveName0
-          loop    MatchNext
-          jmp     short MatchDone
-MatchSize:
-          call    DetectHDDsizeInMB
-          mov     ebp,eax               ; as the BIOS has it
-          movzx   eax,word [si+2]
-          movzx   ebx,word [si+4]
-          mul     ebx
-          movzx   ebx,word [si+6]
-          mul     ebx
-          shr     eax,11                ; as the drive has it
-          cmp     word [si+2],16383     ; a drive over 8 GB doesn't say its size here
-          jb      short MatchCompare
-          cmp     ebp,7800
-          jae     short MatchFound
-MatchCompare:
-          mov     ebx,eax
-          shr     ebx,5                 ; 3 %, and 2 MB for the BIOS's last cylinders
-          add     ebx,2
-          sub     eax,ebp
-          jns     short MatchPositive
-          neg     eax
-MatchPositive:
-          cmp     eax,ebx
+          mov     dl,[TestingHDDnumber]
+          mov     al,dl
+          or      dl,80h
+          mov     [XT_drive],dl
+          call    XtExt
+          mov     eax,[IDE0BaseIO]
+          mov     [XT_aport],eax
+          mov     eax,[IDE2BaseIO]
+          mov     [XT_aport+4],eax
+          mov     ax,16                 ; XT_MATCH
+          call    XtRun
+          movzx   bx,byte [XT_match]
+          cmp     bl,7
           ja      short MatchDone
-MatchFound:
-          or      byte [si+1],1
+          add     bx,bx
+          mov     si,[XtDrives+bx]
+          mov     al,[TestingHDDnumber]
+          inc     al
+          or      [si+41],al
 MatchDone:
           popad
           ret
@@ -15002,7 +14989,7 @@ DriveStateOK:
 
           call    GetATABlockSize
           cmp     cx,0EB14h             ; ATAPI Device?
-          jz      short FaindATAPIDevices
+          jz      FaindATAPIDevices
           jmp     ATAdriveNotFound
 
 ATAdriveIsReady:
@@ -15034,6 +15021,22 @@ ATAdriveIsReady:
 
           inc     byte [AtaDrive]
           mov     word [si+32+8],8000h  ; признак ATA устройства
+          movzx   ebx,word [es:2]       ; its size, for match.h
+          movzx   eax,word [es:6]
+          mul     ebx
+          movzx   ebx,word [es:12]
+          mul     ebx
+          test    byte [es:99],2        ; LBA
+          jz      short AtaSizeKnown
+          mov     ebx,[es:120]
+          cmp     ebx,eax
+          jb      short AtaSizeKnown
+          mov     eax,ebx
+AtaSizeKnown:
+          mov     bx,bp
+          and     bx,7
+          shl     bx,2
+          mov     [XT_asize+bx],eax
           clc
           jmp     ATAdriveIsFound
 
@@ -20333,8 +20336,7 @@ XtCtrlNext:
           add     bx,2
           cmp     bx,32
           jb      short XtCtrlPlace
-          mov     al,[AtaDrive]
-          mov     [XT_hrow],al
+          call    XtExt
           mov     ax,12
           call    XtFill
           movzx   cx,byte [XT_nctl]
@@ -20501,6 +20503,13 @@ XtPoint:
           mov     ax,4
           call    XtRun
           popad
+          ret
+
+; May xt.c use the INT 13h extensions?
+XtExt:
+          mov     al,[Int13ExtResetByComLine]
+          xor     al,1
+          mov     [XT_ext],al
           ret
 
 ; ax = operation: hands xt.c the results so far, then runs it

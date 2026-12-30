@@ -466,6 +466,7 @@ static void chip_id(void)
 #include "pci.h"
 #include "vga.h"
 #include "vlb.h"
+#include "match.h"
 #include "ctrl.h"
 #include "memspeed.h"
 #include "memmap.h"
@@ -487,6 +488,7 @@ void __far __loadds __cdecl xt_main(struct xt __far *p)
     case XT_CPU:   cpu_id(); break;
     case XT_CHIP:  chip_id(); break;
     case XT_CTRL:  ctrl_all(); break;
+    case XT_MATCH: drv_match(); break;
     case XT_MEM:   mem_map(); break;
     case XT_VGA:   vga_tests(); vga_text(); take(X->vga, sizeof X->vga); break;
     case XT_RATIO: cpu_ratio(); break;

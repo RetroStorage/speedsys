@@ -57,6 +57,7 @@ only the results.
 | `vlb.h`, `vlb.asm` | Names a 386 or 486 board's VL-bus IDE controller |
 | `vlbide.asm` | The probes `vlb.asm` uses, an unchanged copy from Douglar's VLBPIO (CC0) |
 | `ctrl.h` | Names the controller the boot drive is on |
+| `match.h` | Which IDE port or PCI card a BIOS drive is on |
 | `rom.h` | Video BIOS, system BIOS, option ROMs: segment, size, access time |
 | `tests/cputest.sh` | Runs `cpu.h`, `mbcache.h`, `isa.h`, `emu.h`, `memspeed.h` and `points.h` on Windows with made-up processors, caches, bus clocks, emulators, memory and graphs |
 | `tests/chiptest.c`, `tests/chiptest.sh` | Makes a .COM that runs `chip.h` alone, on boards without DOS (boot it with Flex BIOS's `test/comboot.asm`) |
@@ -222,7 +223,8 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   apart (`BOXGAP`), like the message window and the bars, or joined if they would not all fit so. The lists of `M` and `I`
   and the CD test need the lower half: `XtLow` moves the message window up for them.
 - **Drives are listed under their controller** (`ctrl_all` in ctrl.h): one for each port, or for
-  each PCI device. `Unknown`: the drive isn't on an IDE port and no PCI controller fits.
+  each PCI device. Drives are matched to ports by their registers; if the BIOS reads by DMA that shows nothing, and then
+  by what it says itself (INT 13h function 48h) or by size: as many BIOS drives as ATA drives of one size. `Unknown`: the drive isn't on an IDE port and no PCI controller fits.
 - **Option ROMs have names** (`rom_name` in rom.h): the product in a Plug and Play header, or a
   known maker's name, or the text around the word BIOS. `tests/romtest.c` shows them for ROM files. A time is orange if it
   is at least twice the fastest ROM's and 50 ns more: that ROM is likely not shadowed, or its shadow not cached.
@@ -258,8 +260,7 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
     such as EMM386 is running.
 - **More drives are recognized.** Speedsys found out which IDE port a BIOS drive
   is on by looking at the drive's registers after a read. After a DMA read that
-  can fail. With one BIOS drive and one ATA drive of the same size, they are now
-  taken to be the same.
+  can fail. Then the BIOS is asked, or the sizes are compared (`match.h`).
 
 ## The QR code
 

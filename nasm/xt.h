@@ -56,6 +56,10 @@ struct xt {
     unsigned short dport[16];       /* in: the port of each, 0 not known, FFFFh no drive there */
     unsigned char  nctl, order[24]; /* out: controllers; what to print, controllers as SL_CTL + number, FFh ends it */
     char ctl[6][34];                /* out: like ide, for each controller */
+    /* XT_MATCH; ext is 0 if the INT 13h extensions are not to be used */
+    unsigned short aport[4];        /* in: the four IDE ports, 0 none */
+    unsigned long  asize[8];        /* in: sectors of the ATA drives on them */
+    unsigned char  match;           /* out: which of the eight is BIOS drive `drive', FFh not known */
 };
 #pragma pack(pop)
 #define XT_ISA   0                  /* ISA clock and mainboard cache; needs memmb, l1kb-l3kb, 4 GB limits */
@@ -68,6 +72,7 @@ struct xt {
 #define XT_RATIO 7                  /* its multiplier, for c_mhz */
 #define XT_SHOW  8                  /* the notes and ROMs for the boxes: each line's slot, then its text */
 #define XT_AGAIN 15                 /* the same, but only if the emulator is another now */
+#define XT_MATCH 16                 /* which ATA drive a BIOS drive is; needs drive, ext, aport, asize: see match.h */
 #define XT_REP   9                  /* text for the report, a piece at a time; see report() */
 #define XT_READ  10                 /* checks the linear read speed; see read_check() */
 #define XT_CTRL  12                 /* the drives' controllers; needs dport, hrow: see ctrl.h */
