@@ -64,8 +64,3 @@ change, how to build it, and what was tested on which machines.
 ## Source
 
 - Converted from TASM to NASM; the new tests are in C (Open Watcom)
-
-## Not yet confirmed on real hardware
-
-The DC420 fix, `Storage Ctrl` and Flex BIOS detection have only run in the 86Box
-emulator. Many of the rarer processors were only checked with made-up ID values.
