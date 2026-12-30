@@ -326,10 +326,10 @@ static void disk_lines(void)
     if (D.ata) {
         o_pio(D.reg, 1); line("ATA registers");
         if (D.data) { o_pio(D.data, 0); o_s(", "); o_kbs(1953125UL / D.data); } else o_s("not readable");
-        line("ATA 16-bit data");
+        line("ATA 16-bit raw");
         if (D.w32 > 0) { o_u(D.d32); o_s(" ns, "); o_kbs(3906250UL / D.d32); } else o_s("not supported");
-        line("ATA 32-bit data");
-        if (D.cmd) { o_f(D.cmd / 100, 1); o_s(" us"); line("ATA command"); }
+        line("ATA 32-bit raw");
+        if (D.cmd) { o_f(D.cmd / 100, 1); o_s(" us"); line("ATA commands"); }
     }
     else if (D.port) { o_s("none, no steady answer to IDENTIFY"); line("ATA timing"); }
     if (D.disk) {
