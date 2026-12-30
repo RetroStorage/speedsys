@@ -57,13 +57,13 @@ static void vga_tests(void)
     }
 }
 static const char *const vg_name[3] = {"13h", "X", "101h"};
-static void o_mbs(u32 kb) { o_f((kb * 100 + 512) / 1024, 2); }
 static void vga_lines(void)                         /* for the report */
 {
-    static char s[20]; int i, w; const char *n; char *p;
+    static char s[20]; int i, w, big; const char *n; char *p;
     for (i = 0; i < 3; i++) if (vg_kb[i][2]) {
-        for (w = 0; w < 3; w++) { if (w) o_s(" / "); o_mbs(vg_kb[i][w]); }
-        o_s(" MB/s, 8/16/32 bits");
+        big = vg_kb[i][0] > 9999 || vg_kb[i][1] > 9999 || vg_kb[i][2] > 9999;      /* as the drives' speeds */
+        for (w = 0; w < 3; w++) { if (w) o_s(" / "); if (big) o_mb(vg_kb[i][w]); else o_u(vg_kb[i][w]); }
+        o_s(big ? " MB/s, 8/16/32 bits" : " KB/s, 8/16/32 bits");
         p = s; for (n = "VGA mode "; *n; ) *p++ = *n++; for (n = vg_name[i]; *n; ) *p++ = *n++; *p = 0;
         line(s);
     }
@@ -76,7 +76,6 @@ static void vga_text(void)                          /* the screen: writes of 32 
         o_c(13); o_c(23); o_c(3);
         o_s("VGA mode "); o_s(vg_name[i]); for (s = vg_name[i] + strlen(vg_name[i]); s < vg_name[i] + 4; s++) o_c(' ');
         o_s(": "); o_c(31);
-        if (vg_kb[i][2] < 102400UL) o_f((vg_kb[i][2] * 10 + 512) / 1024, 1); else o_u(vg_kb[i][2] / 1024);
-        o_s(" MB/s");
+        o_kbs(vg_kb[i][2]);
     }
 }
