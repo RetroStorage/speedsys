@@ -38,8 +38,8 @@ change, how to build it, and what was tested on which machines.
 - ATA timing: register access, command time, 16-bit and 32-bit data
 - PIO mode estimated from the measured timing
 - New read tests: 1, 8 and 63 sectors at a time, and random 4 KB
-- Changed the quick test to do fixed sample sizes so that it takes about as long on a
-  large drive as on a small one
+- Changed the quick test to do a fixed number of samples so that quick tests on large
+  storage devices are not slow tests
 - Verify and linear read speeds that mean nothing are shown as "Invalid"
 - Drive index uses the linear read speed instead of verify so scores are lower than before
 - Drive index > 10,000 is no longer cut off
