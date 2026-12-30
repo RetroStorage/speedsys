@@ -107,7 +107,7 @@ static void mm_found(void)
     else if (all & SP_MB) { o_s("no MB Cache "); mm_range(SP_MB); mm_line(7, 14, "Cache"); }
     else if (sp_l1 || sp_kb) { o_s("the same everywhere"); mm_line(7, 15, "Cache"); }
     if (all & SP_SLOW) { mm_range(SP_SLOW); mm_ratio(); mm_line(8, 14, "Slow"); }
-    if (all) { o_s("Yellow: slower or not cached."); mm_line(32, 7, ""); }
+    if (all && X->m_loop) { o_s("Yellow: slower or not cached."); mm_line(32, 7, ""); }
 }
 /* For the report */
 static void slow_lines(void)
@@ -145,7 +145,7 @@ static void mem_map(void)
         o_s("Memory test"); mm_line(2, 11, "");
         o_s("Each box is "); if (mm_per < 4) { o_u(mm_per * 256); o_s(" KB"); } else { o_u(mm_per / 4); o_s(" MB"); }
         o_s(". The contents are kept."); mm_line(10, 7, "");
-        if (!X->m_loop) { o_s("Green: good. Red: a fault."); mm_line(33, 7, ""); }
+        if (!X->m_loop) { o_s("Green = good.  Yellow = slow.  Red = fault."); mm_line(33, 7, ""); }
         judged = X->m_loop > 1;                     /* once is enough */
         if (!judged) { pit2(); sp_start(X->m_total >> 8); }
     }
