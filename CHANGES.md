@@ -10,6 +10,7 @@ change, how to build it, and what was tested on which machines.
 - The left side is five boxes: processor, mainboard, video, storage, ROMs. What doesn't fit
   above the message window is only in the report
 - Each drive is listed under its controller, which is found by the BIOS's answer or the drive's size
+- "Save As..." saves as soon as the name is entered; Esc there goes back
 - Video memory over 9999 KB is in MB, and all its speeds over 9999 KB/s in MB/s, as for drives
 - An option ROM that is much slower than the fastest has its time in orange
 - Option ROMs are named, if they say what they are

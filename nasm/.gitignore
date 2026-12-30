@@ -5,5 +5,6 @@ win32mod.bin
 qrurl.h
 tokens.bin
 speedsys.exe
+ISATEST.EXE
 mkparts.exe
 builddt.inc

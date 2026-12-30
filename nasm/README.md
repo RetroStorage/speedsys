@@ -61,7 +61,7 @@ only the results.
 | `rom.h` | Video BIOS, system BIOS, option ROMs: segment, size, access time |
 | `tests/cputest.sh` | Runs `cpu.h`, `mbcache.h`, `isa.h`, `emu.h`, `memspeed.h` and `points.h` on Windows with made-up processors, caches, bus clocks, emulators, memory and graphs |
 | `tests/chiptest.c`, `tests/chiptest.sh` | Makes a .COM that runs `chip.h` alone, on boards without DOS (boot it with Flex BIOS's `test/comboot.asm`) |
-| `tests/isatest.c` | A small DOS program that writes the raw ISA timings to a file, for boards where the clock is wrong |
+| `tests/isatest.c` | A small DOS program that writes the raw ISA timings and the settings of the host, ISA and IDE bridges to `ISATEST.TXT`, for boards where the clock is wrong or missing. It only reads |
 | `pack.h`, `points.h`, `qr.h` | The results packed for the QR code, the points of its graphs, and the QR encoder |
 | `tokens.txt` | Names that are sent as a number. **Only add lines at the end**: the line is the number |
 | `../tools/tokens.pl` | Puts `tokens.txt` into the program and the web script; `build.sh` runs it |

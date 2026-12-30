@@ -1903,6 +1903,7 @@ MesEndOfReport     db 13,13,'End of report.',13,0
 MesMax36Chars      db 22,3,31,'Max. Length: 36 chars',0
 MesMax8Chars       db 22,3,31,'Max. Length: 8 chars',0
                                         ;MesComments        DB 22,3,32,18,'Comments: '
+CommentsEndKey     db 0                    ; Enter or Esc
 NumCommentsBufPrn  db 18
 NumCommentsBuf     db '_'
                    times 38 db 0
@@ -6028,7 +6029,7 @@ WaitNextSimvolForMenu:
           jmp     HDDTestStart
 
 MakeQuickREP:
-          jmp     short GoToCreateReport
+          jmp     GoToCreateReport
 
 GoToCreateREP:
 
@@ -6066,8 +6067,10 @@ NoAddComments:
           call    ColorStr6x8
           mov     byte [NumMaxChars],8
           call    AddCommentsToReport
+          cmp     byte [CommentsEndKey],0Dh
+          jnz     short EndCreateAndCheckFName     ; Esc: no name, and back to the choice
           mov     si,NumCommentsBuf
-          cmp     byte [si],0
+          cmp     byte [si],20h         ; nothing typed
           jz      short EndCreateAndCheckFName
           mov     di,NumFileName
           mov     dword [di],0x20202020
@@ -6077,15 +6080,15 @@ NoAddComments:
 NextSymbolFNameCheck:
           lodsb
           or      al,al
-          jz      short EndCreateAndCheckFName
+          jz      short GoToCreateReport
           cmp     al,0x20
-          jz      short EndCreateAndCheckFName
+          jz      short GoToCreateReport
           stosb
           dec     cx
           jnz     short NextSymbolFNameCheck
+          jmp     short GoToCreateReport           ; a name: save at once
 EndCreateAndCheckFName:
-
-          jmp     short WaitNextSymbForRep
+          jmp     WaitNextSymbForRep
 
 GoToCreateReport:
           mov     bp,1
@@ -20758,6 +20761,7 @@ PrnNumCommentsBuf1:
           jmp     short AddCommentsLoop
 
 EndAddComments:
+          mov     [CommentsEndKey],al
           mov     si,NumCommentsBuf
           add     si,[CommentsCursorPos]
           mov     byte [si],0x20
