@@ -1,6 +1,6 @@
 %define BOXMAX  3500       ; bytes for the text of the boxes on the left
 %define MSGWIDE 356        ; the message window's inside
-%define DRVGAP  4          ; the drive bar's box is this much lower than its text rows: 3 empty lines above it
+%define DRVGAP  8          ; the drive bar's box is this much lower than its text rows, as in speedsys.asm
 %define CPUBAR  357        ; the top of the processor's bar, as in speedsys.asm
 ; Converted from src/AVVLIB.ASM (TASM Ideal mode) by tools/ideal2nasm.pl
           cpu 686

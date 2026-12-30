@@ -218,7 +218,8 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
 - **The left side is five boxes**: processor, mainboard, video, storage and ROMs. While they are
   being filled, `ColorStr6x8` keeps the text (`BoxKeep` in avvlib.asm), each line in a slot of
   its own; `XtBoxAll` in speedsys.asm then draws the slots in the order of `XtBoxes`. An empty box
-  is left out, and where the message window begins nothing more is drawn. The lists of `M` and `I`
+  is left out, and where the message window begins nothing more is drawn. The boxes are 8 lines
+  apart (`BOXGAP`), like the message window and the bars, or joined if they would not all fit so. The lists of `M` and `I`
   and the CD test need the lower half: `XtLow` moves the message window up for them.
 - **Drives are listed under their controller** (`ctrl_all` in ctrl.h): one for each port, or for
   each PCI device. `Unknown`: the drive isn't on an IDE port and no PCI controller fits.

@@ -20,7 +20,8 @@ Win32ModuleSize    equ 7680             ; Размер Win32 модуля
 SSTRESTMPSize      equ 1122+4           ; Win32 data
 CacheMissCor       equ 64/4
 %define SpeedsysVer '5.00'       ; in DOS text: code page 437's beta
-%define DRVGAP  4                ; as in avvlib.asm
+%define DRVGAP  8                ; as in avvlib.asm
+%define BOXGAP  8                ; from a box to the next, as between the message window and the bars
 %define SpeedsysVerScr '5.00'     ; on the graphics screen: font6x8's beta
 ; The slots of the boxes' lines; xt.h has some of them too
 %define SL_BUGS  7
@@ -565,6 +566,7 @@ XtDev              db 0
 XtWhite            db 17,7+8,0
 BoxMark            dw 0                 ; what follows is replaced if it changes
 BoxLimit           dw 286               ; the boxes end above this line
+BoxGap             dw 0
 XtBoxCpu           db 0,1,2,3,4,5,6,SL_BUGS,0FFh
 XtBoxBoard         db SL_BOARD,SL_BIOS,SL_CHIP,SL_OS,SL_EMU,SL_CACHE,SL_MEM,SL_BUS,SL_MGR,0FFh
 XtBoxVideo         db 20,21,22,23,24,25,26,27,0FFh
@@ -20098,13 +20100,13 @@ XtBoxAll:
           mov     dx,277
           xor     bp,bp
           call    Rectangle
+          call    XtBoxRoom
           mov     dx,10                 ; the line above the next box
-          call    XtBoxLine
           mov     di,XtBoxes
 XtBoxNext:
           mov     bx,[di]
           or      bx,bx
-          jz      short XtBoxEnd
+          jz      XtBoxEnd
           add     di,2
           mov     ax,[BoxLimit]
           sub     ax,dx
@@ -20153,20 +20155,61 @@ XtBoxTextEnd:
 XtBoxHasText:
           add     dx,2
           call    XtBoxLine
-XtBoxMore:
-          or      ch,ch
-          jz      short XtBoxNext
-XtBoxEnd:
-          mov     word [YPix],0
+          push    cx
           mov     cx,dx
-          sub     cx,10
+          sub     cx,ax
+          push    dx
+          mov     dx,ax
+          call    XtBoxLine
+          mov     bx,ax
           mov     ax,8
-          mov     bx,10
           mov     bp,3+8
           call    ColorVerLine
           mov     ax,304
           call    ColorVerLine
+          pop     dx
+          pop     cx
+          add     dx,[BoxGap]
+XtBoxMore:
+          or      ch,ch
+          jz      XtBoxNext
+XtBoxEnd:
+          mov     word [YPix],0
           popad
+          ret
+
+; BoxGap = BOXGAP if all boxes fit with it, or else 0: they share their lines
+XtBoxRoom:
+          mov     dx,10-BOXGAP
+          mov     di,XtBoxes
+XtRoomNext:
+          mov     bx,[di]
+          or      bx,bx
+          jz      short XtRoomEnd
+          add     di,2
+          xor     cx,cx                 ; the box's height
+XtRoomLine:
+          mov     al,[bx]
+          inc     bx
+          cmp     al,0FFh
+          jz      short XtRoomBox
+          movzx   si,al
+          add     si,si
+          cmp     word [BoxPtr+si],0
+          jz      short XtRoomLine
+          add     cx,8
+          jmp     short XtRoomLine
+XtRoomBox:
+          jcxz    XtRoomNext            ; an empty box is left out
+          add     dx,cx
+          add     dx,8+BOXGAP
+          jmp     short XtRoomNext
+XtRoomEnd:
+          mov     word [BoxGap],BOXGAP
+          cmp     dx,[BoxLimit]
+          jbe     short XtRoomDone
+          mov     word [BoxGap],0
+XtRoomDone:
           ret
 
 XtBoxLine:
