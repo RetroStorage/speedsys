@@ -384,11 +384,11 @@ static void ata_lines(void)
 {
     int row = X->hrow;
     if (!D.ata || !row) return;
-    o_u(D.reg); o_s(" ns"); hd_line(row++, "ATA register access");
-    if (D.cmd) { o_f(D.cmd / 100, 1); o_s(" us"); hd_line(row++, "ATA command time"); }
+    o_u(D.reg); o_s(" ns"); hd_line(row++, "ATA registers");
+    if (D.cmd) { o_f(D.cmd / 100, 1); o_s(" us"); hd_line(row++, "ATA commands"); }
     if (D.data) o_kbs(1953125UL / D.data); else o_s("NA");      /* the PIO modes are in the report */
-    hd_line(row++, "ATA 16-bit data");
-    if (D.data) { if (D.w32 > 0) o_kbs(3906250UL / D.d32); else o_s("NA"); hd_line(row, "ATA 32-bit data"); }
+    hd_line(row++, "ATA 16-bit raw");
+    if (D.data) { if (D.w32 > 0) o_kbs(3906250UL / D.d32); else o_s("NA"); hd_line(row, "ATA 32-bit raw"); }
 }
 /* The boxes' lines from here: the notes and the ROMs */
 static u8 emu_was;

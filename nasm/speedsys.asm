@@ -915,9 +915,11 @@ TotalSpeedCounter  db 0
 TestingHDDnumber   db 0
 HeadNumber         db 0
 
-MesHDDforInfo      db 13,23,3,17,6+8,'ATA drive('
+MesHDDforInfo      db 13,23,3,17,6+8
+AtaPortLetter      db 0,':'
+AtaMSLetter        db 0,' ATAdevice: ',31,17,7+8,0
 IDEATAdevices      times 2 db 0
-                   db '): ',31,17,7+8,0
+                   db '): ',31,17,7+8,0        ; for the report
 MesATAPIforInfo    db 13,23,3,'ATAPI dev(',0
 MesCDROMforInfo    db 13,23,3,'CD drive (',0
 IDEATAPIdevices    times 2 db 0
@@ -16494,8 +16496,11 @@ MastabSpeedCDROM:
 
 PrintHDD:
           cmp     word [si+32+8],8000h
-          jnz     short AtapiNotFound
+          jnz     AtapiNotFound
           push    si
+          mov     ax,[IDEATAdevices]
+          mov     [AtaPortLetter],al
+          mov     [AtaMSLetter],ah
           mov     si,MesHDDforInfo
           call    ColorStr6x8
           pop     si
