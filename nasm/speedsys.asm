@@ -13,8 +13,6 @@
           extern _xt_main               ; xt.c
 ; System Speed Test V4.79 05-Oct-2003
 
-AllocatedMemory    equ 384*1024/16      ; Выделить 384 KB памяти
-                                        ;AllocatedMemory    EQU   264*1024/16; Выделить 262 KB ТОЛЬКО ДЛЯ ОТЛАДКИ!!!
 ForSkaleProc       equ 1                ; 1 !!!
 Win32ModuleSize    equ 7680             ; Размер Win32 модуля
 SSTRESTMPSize      equ 1122+4           ; Win32 data
@@ -1102,11 +1100,11 @@ MesPressAnyKey     db 22,3,32,17,7+8,'Press ',17,2+8,'ESC',17,7+8,' to exit.',0
 MesPressC          db 22,3,31,17,7+8,'Press ',17,2+8,'C',17,7+8,'- add comments, ',17,2+8,'S',17,7+8,'- Save As... or',17,2+8,' ENTER',17,7+8,'.',0
 MesPressR          db 22,3,32,17,7+8,'Press ',17,2+8,'R',17,7+8,' for report, ',17,2+8,'Q',17,7+8,' for QR code.',0
 MesQRLong          db 22,3,31,17,4,'Results too long for a QR code.',0
-MesAskMem          db 22,3,32,17,7+8,'Use keys: ',17,2+8,'ENTER SPACE ESC',17,7+8,'.',0
-MesMemWindow       db 22,69,4,17,3+8,18,'Memory Test',19
-                   db 22,70,6,17,2+8,'ENTER',17,7+8,'  test it'
-                   db 22,70,7,17,2+8,'SPACE',17,7+8,'  skip it'
-                   db 22,70,8,17,2+8,'ESC',17,7+8,'    end tests',0
+MesAskMem          db 22,3,32,17,7+8,'Use keys: ',17,2+8,'Enter Space Esc',17,7+8,'.',0
+MesMemWindow       db 22,69,4,17,3+8,18,'Memory test',19
+                   db 22,70,6,17,2+8,'Enter',17,7+8,'  test it'
+                   db 22,70,7,17,2+8,'Space',17,7+8,'  skip it'
+                   db 22,70,8,17,2+8,'Esc',17,7+8,'    end tests',0
 MesPressDriveSl    db 22,3,32,17,7+8,'Use keys: ',17,2+8,25,24,' ',25,25,' ENTER SPACE ESC',17,7+8,'.',0
 MesPressI          db 22,3,33,17,7+8,'Press ',17,2+8,'I',17,7+8,' for PCI/PnP info, ',17,2+8,'ESC',17,7+8,' to exit.',0
 MesPressIM         db 22,3,33,17,7+8,'Press ',17,2+8,'I',17,7+8,' for PCI/PnP, ',17,2+8,'M',17,7+8,' for memory, ',17,2+8,'ESC',17,7+8,' to exit.',0
@@ -2016,9 +2014,12 @@ VerExit:
           int     21h
 VGAPresent:
 
-          mov     bx,AllocatedMemory
           push    es
           mov     es,[cs:SegMyProg]
+          mov     bx,EndPrgSeg          ; the program, and what is laid out behind it below: 2, 2 and
+          mov     ax,es                 ; 32 KB, then the work buffer, which some tests fill with 64 KB.
+          sub     bx,ax                 ; Too little here, and DOS's memory chain is overwritten
+          add     bx,128+128+2048+4096+16
           mov     ah,4Ah
           int     21h
           pop     es
@@ -3387,6 +3388,18 @@ XtHasTSC:
           call    MMX_AMD3Ddetection
 
 XtShowRatio:
+          cmp     byte [AMDProcessor],1 ; an Athlon's multiplier has 5 bits. The highest can be set
+          jnz     short XtRatioOk       ; without need, and makes 6.0 a 14.0: then the bus would be
+          cmp     byte [CPUfamily],6    ; slower than any Athlon's, 100 MHz and up
+          jnz     short XtRatioOk
+          movzx   eax,word [ClockRatio]
+          cmp     ax,1300
+          jb      short XtRatioOk
+          imul    eax,eax,95
+          cmp     [MHzTSCFull],eax
+          jae     short XtRatioOk
+          sub     word [ClockRatio],800
+XtRatioOk:
           movzx   ebx,word [ClockRatio]
           or      bx,bx
           jz      ClockRatioNotDetect
@@ -20467,6 +20480,10 @@ CtrlCutNext:
           jnz     short CtrlCutNext
           mov     di,bx
 CtrlCopied:
+          cmp     byte [di-1],','
+          jnz     short CtrlNoComma
+          dec     di
+CtrlNoComma:
           mov     byte [di],0
           pop     es
 CtrlNameDone:

@@ -24,6 +24,8 @@ change, how to build it, and what was tested on which machines.
 - No longer reads a register that a Cyrix 6x86MX or M II doesn't have, where 4.78 froze at
   "Reading MSRs"
 - A 386SX is no longer called a 386DX
+- An Athlon's multiplier is no longer read 8 too high (14.0 for 6.0), which gave a bus clock no
+  Athlon has
 - Clock multiplier for chips without a time stamp counter; `x~` means estimated
 - More cache sizes, and the L1 state of 486-class chips: WT, WB or off
 - FDIV and F00F bug detection instead of Y2K bug detection

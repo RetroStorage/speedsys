@@ -142,7 +142,7 @@ static void mem_map(void)
         mm_cols = mm_n <= 32 ? 8 : mm_n <= 128 ? 16 : 32;
         mm_px = 288 / mm_cols;
         X->m_bad = 0; mm_bad = mm_done = 0; mm_step = 255; mm_t0 = mm_ts = mm_tl = BIOSTICK;
-        o_s("Memory Test"); mm_line(2, 11, "");
+        o_s("Memory test"); mm_line(2, 11, "");
         o_s("Each box is "); if (mm_per < 4) { o_u(mm_per * 256); o_s(" KB"); } else { o_u(mm_per / 4); o_s(" MB"); }
         o_s(". The contents are kept."); mm_line(10, 7, "");
         if (!X->m_loop) { o_s("Colours: steps. Green: good. Red: a fault."); mm_line(33, 7, ""); }

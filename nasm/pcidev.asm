@@ -1628,6 +1628,7 @@ PCIDevData1        db 002h,03Dh,000h,'Real 3D'
                    db 000h,071h,033h,'PDC20371(??)',0xBC,'Trak SATA150 TX2plus',0x87;sЗ';ntroller'
                    db 000h,075h,033h,'PDC20375(??)',0xBC,'Trak SATA150 TX2plus',0x87;sЗ';ntroller'
                    db 000h,076h,033h,'PDC20376',0xBC,'Trak 376 SATA/',0xF4,0x87;З';DЗ';ntroller'
+                   db 000h,075h,03Dh,'PDC20775 SATAII150 TX2plus',0x87
                    db 000h,030h,04Dh,'PDC20267',0xBC,'Track100',0xBE,0x87;EЗ';EЗ';ntroller'
                    db 000h,033h,04Dh,'PDC20246',0xBC,'Trak (',0xF9,'33)',0xBE,0x87;╛З';EЗ';EЗ';ntroller'
                    db 000h,038h,04Dh,004h,05Ah,010h,033h,04Dh,'PDC20262',0xC6,'66',0xBE,0x87;6╛З';EЗ';ntroller'

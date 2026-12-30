@@ -348,6 +348,12 @@ video speeds, and the memory curves' extra sizes were at the end. `speedsys-code
 | Storage controllers: how many; for each what it is, as for the boot drive's above; for each of its drives a 1, its place (0 to 7 a BIOS drive, 8 to 15 the ports' P:M, P:S, S:M ... Q:S), from place 8 up 0 `ATAdevice`, 1 `CD-ROM`, 2 `ATAPI`, and what its line on the screen has after the label (nothing for the tested drive); then a 0 | 3 bits; as above; 1, 4, 2 bits, text; 1 bit |
 | Track-to-track seek graph: points; if not 0, time in 0.01 ms | num; curve |
 
+## Memory
+
+`speedsys.asm` gives back the DOS memory it doesn't need, and keeps the program, 36 KB for lists and the
+report, and a 64 KB work buffer. Until 2026-12-30 it kept a fixed 384 KB. The program had outgrown that: a drive
+test filled 6 KB too much, and DOS halted with "Cannot load COMMAND" at the end.
+
 ## Processor detection: what was tested
 
 In 86Box: 386DX and SX, Cx486SLC, DLC, SRx2, DRx2 and DX2, IBM 486BL3, 486DX2,
