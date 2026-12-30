@@ -20,6 +20,7 @@ Win32ModuleSize    equ 7680             ; Размер Win32 модуля
 SSTRESTMPSize      equ 1122+4           ; Win32 data
 CacheMissCor       equ 64/4
 %define SpeedsysVer '5.00'       ; in DOS text: code page 437's beta
+%define DRVGAP  4                ; as in avvlib.asm
 %define SpeedsysVerScr '5.00'     ; on the graphics screen: font6x8's beta
 ; The slots of the boxes' lines; xt.h has some of them too
 %define SL_BUGS  7
@@ -1922,7 +1923,7 @@ SEGMENT Cseg public class=CODE align=256
           extern GetIntelCacheSize,ClearHMSblock;,MemIDX:proc
           extern GetMemPeakBandwidth32,GetMemPeakBandwidth64,GetMemPeakBandwidth128
           extern HkalaMash,HkalaMashMSB,HkalaMashCDROM
-          extern Ypos6x8,YPix
+          extern Ypos6x8,YPix,XtBarStr
           extern Xpos6x8Space,BoxCap,BoxSlot,BoxPtr,BoxEndp,MsgRows
           extern LongTimerL,StopMotor,ColorFrame
           extern BinToAscHex,NZInMes,keywaiting,GetCh
@@ -4945,7 +4946,7 @@ HDDTestStart01:
 
           mov     byte [SkipDriveSelect],0
           mov     ax,8+1
-          mov     bx,421-26+2
+          mov     bx,421-26+2+DRVGAP
           mov     dx,64-3
           mov     cx,358-3
           sub     bp,bp
@@ -4980,11 +4981,11 @@ HardDrivePresentGoToTest:
           mov     [HDDNum],al
           call    PrnBaseCompareWindow
           mov     si,MesHDDTest
-          call    ColorStr6x8
+          call    XtBarStr
           mov     byte [SkaleProc],ForSkaleProc
           mov     si,MesTesting
           mov     word [si+1],3503h
-          call    ColorStr6x8
+          call    XtBarStr
           call    PrintSravnenieHDD
 
           mov     byte [HDDTestComplite],0
@@ -5228,13 +5229,13 @@ NoFastTest:
           jnz     short NoFullCDTest
           call    PrnBaseCompareWindow
           mov     si,MesCDTest
-          call    ColorStr6x8
+          call    XtBarStr
 
           mov     byte [SkaleProc],ForSkaleProc
           call    PrintSravnenieCD
           mov     si,MesTesting
           mov     word [si+1],3503h
-          call    ColorStr6x8
+          call    XtBarStr
 NoFullCDTest:
                                         ;***********  Начало тестирования поверхности *********
           cmp     byte [DetSMARTdrv],1
@@ -5851,9 +5852,9 @@ NotZeroInCDspeed:
           mov     [CompareGraph],ax
           call    PrnCompareWindow
           mov     si,NumHDDSpeed
-          call    ColorStr6x8
+          call    XtBarStr
           mov     si,MesCDTest
-          call    ColorStr6x8
+          call    XtBarStr
           call    PrintSravnenieCD
 SkipCDcompareRes:
 
@@ -9955,20 +9956,20 @@ PrnFFullTest:
 
 PrnCompareWindow:
           mov     ax,9
-          mov     bx,397
+          mov     bx,397+DRVGAP
           mov     dx,64-3
           mov     cx,358
           sub     bp,bp
           call    Rectangle
           mov     cx,[CompareGraph]
           mov     ax,13
-          mov     bx,423
+          mov     bx,423+DRVGAP
           mov     dx,9
           mov     bp,1+8
           call    Rectangle
 PrnBaseCompareWindow:
           mov     ax,12
-          mov     bx,421
+          mov     bx,421+DRVGAP
           mov     cx,350
           mov     dx,ax
           mov     bp,3+8
@@ -13848,7 +13849,7 @@ HDDLinearReadSpeedTestNotSkipped:
           mov     dword [si+24],0       ; no index without it
           push    si
           mov     si,MesNoIndex
-          call    ColorStr6x8
+          call    XtBarStr
           pop     si
 ReadNotForIndex:
           mov     byte [HDDTestComplite],3
@@ -14157,7 +14158,7 @@ PrnMesSkipped:
           call    ColorStr6x8
           mov     si,MesSkipped
           mov     dword [si],20350216h
-          call    ColorStr6x8
+          call    XtBarStr
           pop     ax
           ret
 ; ENDP PrnMesSkipped
@@ -14174,7 +14175,7 @@ PrnMesSkippedForLinearVerifySpeed:
           mov     byte [HDDTestComplite],3
           mov     si,MesSkipped
           mov     dword [si],20350216h
-          call    ColorStr6x8
+          call    XtBarStr
 SkipPrnMesSkippedForHDDBench:
           pop     ax
           ret
@@ -14192,7 +14193,7 @@ PrnMesSkippedForLinearReadSpeed:
           mov     byte [HDDTestComplite],3
           mov     si,MesSkipped
           mov     dword [si],20350216h
-          call    ColorStr6x8
+          call    XtBarStr
 SkipPrnMesSkippedForHDDBenchViaRead:
           pop     ax
           ret
@@ -14236,9 +14237,9 @@ IndexFitsScale:
           call    PrnCompareWindow
 
           mov     si,NumHDDSpeed
-          call    ColorStr6x8
+          call    XtBarStr
           mov     si,MesHDDTest
-          call    ColorStr6x8
+          call    XtBarStr
           call    PrintSravnenieHDD
 
 SkipCompareResultsHDD:

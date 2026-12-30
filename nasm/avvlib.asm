@@ -1,5 +1,6 @@
 %define BOXMAX  3500       ; bytes for the text of the boxes on the left
 %define MSGWIDE 356        ; the message window's inside
+%define DRVGAP  4          ; the drive bar's box is this much lower than its text rows: 3 empty lines above it
 %define CPUBAR  357        ; the top of the processor's bar, as in speedsys.asm
 ; Converted from src/AVVLIB.ASM (TASM Ideal mode) by tools/ideal2nasm.pl
           cpu 686
@@ -2706,13 +2707,13 @@ UpUgol:
           mov     dx,12+8
           jz      short UpUgolGo
           cmp     cl,32h
-          mov     bx,411-8
+          mov     bx,411-8+DRVGAP
           jz      short UpUgolGo
           cmp     cl,26h
           mov     dx,12
           mov     bx,CPUBAR-10
           jz      short UpUgolGo
-          mov     bx,411
+          mov     bx,411+DRVGAP
 UpUgolGo:
           push    cx
           mov     cx,10
@@ -2728,6 +2729,7 @@ UpUgolGo:
           call    ColorStr6x8
           pop     si
           call    ColorStr6x8
+          mov     word [YPix],0
           ret
 ; ENDP UpUgol
 
@@ -2735,8 +2737,17 @@ BarCursor:                              ; the rows below are from when the proce
           cmp     al,30h
           jae     short BarIsDrive
           add     al,(CPUBAR-317)/8
-BarIsDrive:
           jmp     CursorPos
+BarIsDrive:
+          mov     word [YPix],DRVGAP*80
+          jmp     CursorPos
+
+          global XtBarStr
+XtBarStr:                               ; ColorStr6x8 for the drive bar's box
+          mov     word [YPix],DRVGAP*80
+          call    ColorStr6x8
+          mov     word [YPix],0
+          ret
 
 DownUgol:
           mov     bx,CPUBAR+22
@@ -2744,7 +2755,7 @@ DownUgol:
           mov     bp,8
           cmp     cl,2Bh
           jz      short DownUgolGo
-          mov     bx,443
+          mov     bx,443+DRVGAP
           cmp     cl,38h
           jz      short DownUgolGo
           sub     bp,bp
@@ -2752,7 +2763,7 @@ DownUgol:
           mov     dx,12
           cmp     cl,2Ah
           jz      short DownUgolGo
-          mov     bx,443
+          mov     bx,443+DRVGAP
 DownUgolGo:
           push    cx
           mov     cx,10
@@ -2775,6 +2786,7 @@ DownUgolGo:
           call    ColorStr6x8
           pop     si
           call    ColorStr6x8
+          mov     word [YPix],0
           ret
 ; ENDP DownUgol
 
