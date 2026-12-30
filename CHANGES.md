@@ -11,24 +11,25 @@ change, how to build it, and what was tested on which machines.
   IBM 386SLC, 486SLC2 and Blue Lightning, NexGen, UMC U5, Geode, Intel DX4WB and
   Pentium OverDrive, 6x86MX and M II
 - A 386SX is no longer called a 386DX
-- Clock multiplier for chips without a time stamp counter; `x~` means worked out
+- Clock multiplier for chips without a time stamp counter; `x~` means estimated
 - More cache sizes, and the L1 state of 486-class chips: WT, WB or off
 - FDIV and F00F bug detection instead of Y2K bug detection
 - Warning when a memory manager such as EMM386 is running
 
 ## Mainboard
 
-- ISA bus clock, measured
-- MB Cache: size, WB or WT, access times of cache and memory. "L2" is now only a
-  cache in the processor
+- Estimated ISA bus clock
+- "L2" is now only for caches in the processor package
+- "MB Cache" is used for cache on the system board
+- Memory timing for ROMs and caches
 - Chipset names for 386 and 486 boards without PCI
 - ROM list: segment, size and access time
 - The BIOS line is no longer missing with MR BIOS, and Flex BIOS is recognised
 
 ## Disk controller
 
-- `Storage Ctrl`: what the boot drive is on. PCI IDE or SCSI, a named VL-bus chip,
-  `VLB IDE` or `Legacy IDE`
+- Try to identify the main storage controller: PCI IDE or SCSI, a named VL-bus chip,
+  VLB IDE or Legacy IDE
 - VL-bus IDE chips of 386 and 486 boards are identified
 - A Promise DC420 no longer hangs in the search for a second drive
 
@@ -37,7 +38,8 @@ change, how to build it, and what was tested on which machines.
 - ATA timing: register access, command time, 16-bit and 32-bit data
 - PIO mode estimated from the measured timing
 - New read tests: 1, 8 and 63 sectors at a time, and random 4 KB
-- The quick test takes about as long on a large drive as on a small one
+- Changed the quick test to do fixed sample sizes so that it takes about as long on a
+  large drive as on a small one
 - Verify and linear read speeds that mean nothing are shown as "Invalid"
 - Drive index uses the linear read speed instead of verify so scores are lower than before
 - Drive index > 10,000 is no longer cut off
