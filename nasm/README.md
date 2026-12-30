@@ -13,12 +13,14 @@ Needs NASM 2.16 and Open Watcom 2.0.
 
     SET WATCOM=C:\WATCOM
     SET PATH=C:\WATCOM\BINW;C:\NASM;%PATH%
+    SET DOS16M=:4M
     CD NASM
     WMAKE
 
-In Windows it is `BINNT` in place of `BINW`. NASM for DOS needs `CWSDPMI.EXE` in the
-`PATH`. `WMAKE NASM=C:\TOOLS\NASM.EXE` names a NASM that isn't in the `PATH`, and
-`WMAKE CLEAN` deletes what was made. For another `QRURL` (see below), use
+In Windows it is `BINNT` in place of `BINW`, and `DOS16M` isn't needed. In DOS it keeps
+`wmake` from taking all the memory, which NASM needs too. The build needs 16 MB (8 MB was not
+enough), and NASM needs its `CWSDPMI.EXE` in the `PATH`. `WMAKE NASM=C:\TOOLS\NASM.EXE` names
+a NASM that isn't in the `PATH`, and `WMAKE CLEAN` deletes what was made. For another `QRURL` (see below), use
 `SET QRURL=...`, then `WMAKE CLEAN` and `WMAKE`.
 
 **In bash with Perl** (Git Bash will do). It expects `C:\WATCOM` and
@@ -28,6 +30,9 @@ In Windows it is `BINNT` in place of `BINW`. NASM for DOS needs `CWSDPMI.EXE` in
     QRURL='https://example.org/#' bash nasm/build.sh
 
 After a change to `tokens.txt` use this one: only it also updates the web script.
+
+The DOS build isn't the same byte for byte: Watcom's compiler for DOS puts some variables in
+another order.
 
 Either way makes `nasm/speedsys.exe`. The published program is the copy in [../bin](../bin).
 

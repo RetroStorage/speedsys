@@ -11,6 +11,13 @@
 !error Set WATCOM to Open Watcom's directory first, for example SET WATCOM=C:\WATCOM
 !endif
 
+!ifdef __MSDOS__
+!ifndef %DOS16M
+# wmake would keep all extended memory for itself: NASM says "no DPMI memory"
+!error First limit the memory wmake takes, or NASM gets none: SET DOS16M=:4M
+!endif
+!endif
+
 !ifndef NASM
 NASM = nasm
 !endif
