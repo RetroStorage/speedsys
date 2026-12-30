@@ -22,11 +22,14 @@ static int ed_ask(int drive)
     }
     return 0;
 }
+static u8 ed_cap;                                   /* ed_size: as large as a BIOS without translation goes, 504 MB */
 static u32 ed_size(int drive)                       /* sectors, 0 not known */
 {
+    ed_cap = 0;
     if (ed_ask(drive) >= 0x1A && *(u32 *)(ed_buf + 0x10) && !*(u32 *)(ed_buf + 0x14)) return *(u32 *)(ed_buf + 0x10);
     ed_r.ax = 0x800; ed_r.dx = drive; ed_r.es = ed_r.di = 0; a_int(0x13, &ed_r);
     if (ed_r.fl & 1 || ed_r.ax >> 8) return 0;
+    ed_cap = (ed_r.cx >> 8 | (ed_r.cx & 0xC0) << 2) >= 1021 && ed_r.dx >> 8 < 16 && (ed_r.cx & 63) == 63;
     return (u32)((ed_r.cx >> 8 | (ed_r.cx & 0xC0) << 2) + 1) * ((ed_r.dx >> 8) + 1) * (ed_r.cx & 63);
 }
 /* The same drive? 3 %, and 2 MB for the BIOS's last cylinders; without the extensions it stops at 8 GB */
@@ -38,12 +41,21 @@ static int ed_same(u32 bios, u32 ata)
 /* ATA drive j's entry in SPEEDSYS: byte 41 is 80h, and once it is known which BIOS drive it is, its number + 1 on top */
 static u8 __far *ed_ata(int j) { return MK_FP(FP_SEG(X), ((u16 __far *)MK_FP(FP_SEG(X), X->s_drives))[j]); }
 static int ed_free(int j) { return ed_ata(j)[41] == 0x80 && !ed_ata(j)[40]; }
+/* A card or BIOS that stops at 504 MB, like Promise's DC200: if one BIOS drive and one ATA drive are left, they are one */
+static void ed_only(u32 me, int n)
+{
+    int e, j, at = -1, k = 0;
+    for (j = 0; j < 8; j++) if (ed_free(j)) { at = j; k++; }
+    if (k != 1 || X->asize[at] <= me) return;
+    for (k = e = 0; e < n && e < 8; e++) { for (j = 0; j < 8 && ed_ata(j)[41] != (0x80 | e + 1); j++) ; k += j == 8; }
+    if (k == 1) X->match = (u8)at;
+}
 /* X->drive is on which of the eight places, master and slave of four ports? X->match, FFh not known */
 static void drv_match(void)
 {
-    static u32 me; u8 __far *t; int i, j, e, n = *(u8 __far *)MK_FP(0x40, 0x75), v, ata = 0, bios = 0, first = -1; u16 port; u8 sum = 0;
+    static u32 me; u8 __far *t; int i, j, e, n = *(u8 __far *)MK_FP(0x40, 0x75), v, ata = 0, bios = 0, first = -1; u16 port; u8 sum = 0, cap;
     X->match = 0xFF;
-    me = ed_size(X->drive); if (!me) return;
+    me = ed_size(X->drive); cap = ed_cap; if (!me) return;
     v = ed_ask(X->drive);
     if (v >= 0x1E && *(u32 *)(ed_buf + 0x1A) && *(u32 *)(ed_buf + 0x1A) != 0xFFFFFFFFUL) {
         t = MK_FP(*(u16 *)(ed_buf + 0x1C), *(u16 *)(ed_buf + 0x1A));
@@ -57,7 +69,7 @@ static void drv_match(void)
         }
     }
     for (j = 0; j < 8; j++) if (ed_free(j) && ed_same(me, X->asize[j])) { if (first < 0) first = j; ata++; }
-    if (!ata) return;
+    if (!ata) { if (cap) ed_only(me, n); return; }
     for (e = 0; e < n && e < 8; e++) {
         for (j = 0; j < 8 && ed_ata(j)[41] != (0x80 | e + 1); j++) ;
         if (j == 8 && (e == (X->drive & 7) || ed_same(ed_size(0x80 + e), X->asize[first]))) bios++;

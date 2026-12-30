@@ -25,6 +25,8 @@ change, how to build it, and what was tested on which machines.
   Pentium OverDrive, 6x86MX and M II
 - No longer reads a register that a Cyrix 6x86MX or M II doesn't have, where 4.78 froze at
   "Reading MSRs"
+- No longer reads a Cyrix register that TI's 486SXL and SXLC don't have. The chipset gets it instead,
+  and some boards hang. The new option `NC` leaves out all checks of Cyrix CPU and chipset registers
 - A 386SX is no longer called a 386DX
 - An Athlon's multiplier is no longer read 8 too high (14.0 for 6.0), which gave a bus clock no
   Athlon has
@@ -35,7 +37,8 @@ change, how to build it, and what was tested on which machines.
 
 ## Mainboard
 
-- Estimated ISA, PCI and AGP bus clocks, shown only for a bus the board has
+- Estimated ISA, PCI and AGP bus clocks, shown only for a bus the board has.
+  On Intel's Pentium boards (PIIX, PIIX3, PIIX4) the ISA clock is worked out from the PCI clock: `~`
 - Write speed of video memory in mode 13h, Mode X and VESA mode 101h
 - "L2" is now only for caches in the processor package
 - "MB Cache" is used for cache on the system board
@@ -56,6 +59,8 @@ change, how to build it, and what was tested on which machines.
 - Try to identify the main storage controller: PCI IDE or SCSI, a named VL-bus chip,
   VLB IDE or Legacy IDE
 - VL-bus IDE chips of 386 and 486 boards are identified
+- A drive on a card whose BIOS stops at 504 MB is no longer listed twice, and Promise's caching
+  cards are named, if they put their name before the drive's
 - A Promise DC420 no longer hangs in the search for a second drive
 
 ## Disk tests

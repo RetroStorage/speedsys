@@ -38,6 +38,36 @@ static int pc_lpc(u16 ven, u16 dev)
     }
     return 0;
 }
+static u32 pc_reg(u8 __far *p, int reg)              /* the dword at reg, from a device pc_open() found */
+{
+    u32 v; u16 port = pc_open(p);
+    if (!port) return 0;
+    if (pc_mech & 1) { out32(0xCF8, 0x80000000UL | (u32)p[0] << 16 | (u16)p[1] << 11 | (u16)p[2] << 8 | reg); v = in32(port); }
+    else v = in32(port | reg);
+    pc_close(); return v;
+}
+/* Intel's Pentium boards. PIIX, PIIX3 and PIIX4 divide the PCI clock by 3 or 4 for ISA, but stretch
+ * its cycles to fit each access from PCI, so isa.h finds no steps. PIIX's and PIIX3's register 6Ah,
+ * bit 0, says which: 1 is 3. PIIX4 always divides by 4. And PCI runs at half the CPU's bus with the 430 chipsets */
+static void pc_intel(u8 __far *l, int n)
+{
+    static const u16 host[] = {0x122D, 0x1250, 0x7030, 0x7100, 0}; int i, k; u8 __far *p; u16 dev; u32 half;
+    for (i = 0, p = l; i < n; i++, p += X->pcilen) {
+        dev = *(u16 __far *)(p + 9);
+        if (p[0] || p[2] || *(u16 __far *)(p + 7) != 0x8086 || p[5] != 6) continue;
+        for (k = 0; host[k]; k++) if (host[k] == dev && X->ratio && X->c_mhz > 1000) {
+            half = X->c_mhz * 50 / X->ratio; if (half < 2000 || half > 5000) continue;
+            half = isa_mhz(half);                   /* now 0.01 ns */
+            if (!r_pci) r_pcest = 1; else if (half > r_pci + r_pci / 20 || half < r_pci - r_pci / 20) continue;
+            r_pci = half;
+        }
+    }
+    if (r_pci) for (i = 0, p = l; i < n; i++, p += X->pcilen) {
+        dev = *(u16 __far *)(p + 9);
+        if (p[0] || p[2] || *(u16 __far *)(p + 7) != 0x8086 || dev != 0x122E && dev != 0x7000 && dev != 0x7110) continue;
+        r_isa = r_pci * (dev != 0x7110 && pc_reg(p, 0x68) >> 16 & 1 ? 3 : 4); r_isaest = 1;
+    }
+}
 static u32 pc_time(u8 __far *p, u16 step, u32 top, u32 low, u32 lo, u32 hi)
 {
     u32 c; u16 port = pc_open(p);
@@ -50,7 +80,7 @@ static void bus_clocks(void)
 {
     static struct rg r;
     u8 __far *l = MK_FP(X->pciseg, 0), __far *p; int i, n = X->pciseg ? X->pcin : 0, agp = -1, lpc = 0, pass, tries = 0; u16 ven, dev;
-    r_pci = r_agp = 0; r_pcest = r_agest = 0;
+    r_pci = r_agp = 0; r_pcest = r_agest = r_isaest = 0;
     for (i = 0, p = l; i < n; i++, p += X->pcilen) {
         ven = *(u16 __far *)(p + 7); dev = *(u16 __far *)(p + 9);
         if (p[5] == 6 && p[4] == 1 && pc_lpc(ven, dev)) lpc |= 1;
@@ -69,6 +99,7 @@ static void bus_clocks(void)
         tries++;
         r_pci = pc_time(p, 600, 5200, 900, 2350, 4650);         /* 21.5 to 42.5 MHz */
     }
+    pc_intel(l, n);
     if (agp < 0) return;
     r_agp = pc_time(l + agp * X->pcilen, 300, 2300, 450, 1110, 2100);
     /* the two clocks come from one divider, AGP's twice as fast; else it was the CPU's bus */

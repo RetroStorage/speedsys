@@ -62,6 +62,7 @@ struct xt {
     unsigned long  v_kb, v_kbs;     /* video memory, KB, and its speed as the box has it, KB/s; 0 not known */
     unsigned short s_oem, boxes;    /* the video BIOS's name; BoxPtr, the boxes' lines by slot */
     unsigned char  match;           /* out: which of the eight is BIOS drive `drive', FFh not known */
+    unsigned char  noprobe;         /* in: NC on the command line: leave Cyrix's and the chipset's registers alone */
 };
 #pragma pack(pop)
 #define XT_ISA   0                  /* ISA clock and mainboard cache; needs memmb, l1kb-l3kb, 4 GB limits */

@@ -36,10 +36,13 @@ static int a_et(void) { return C->et; }
 static int a_nexgen(void) { return C->nex; }
 static int a_div52(void) { return C->cyr; }
 static int a_tr4(void) { return C->tr4; }
+static int a_ne(void) { return C->dir && C->d0 >> 4; }
+static int a_fpuin(void) { return C->dir && C->d0 >> 4; }
+static int hung;                                    /* a TI486SXL was asked for a register it doesn't have */
 static void a_adds(u16 n, int h) { }
 static int a_fdiv(void) { return C->fdiv; }
-static int a_cyr(int i) { return i == 0xC3 ? ccr3 : i == 0xC2 ? ccr3 >> 8 : i == 0xC0 ? C->ccr0 : i == 0xFE ? C->d0 : i == 0xFF ? C->d1 : 0xFF; }
-static void a_cyw(int i, int v) { if (i == 0xC3 && C->dir) ccr3 = ccr3 & 0xFF00 | v; if (i == 0xC2 && C->ccr2) ccr3 = ccr3 & 0xFF | v << 8; }
+static int a_cyr(int i) { if (C->tr4 == 1 && i != 0xC0) hung++; return i == 0xC3 ? ccr3 : i == 0xC2 ? ccr3 >> 8 : i == 0xC0 ? C->ccr0 : i == 0xFE ? C->d0 : i == 0xFF ? C->d1 : 0xFF; }
+static void a_cyw(int i, int v) { if (C->tr4 == 1) hung++; if (i == 0xC3 && C->dir) ccr3 = ccr3 & 0xFF00 | v; if (i == 0xC2 && C->ccr2) ccr3 = ccr3 & 0xFF | v << 8; }
 static void pit2(void) {} static void pit3(void) {} static u16 pit(void) { return 0; }
 #define _disable()
 #define _enable()
@@ -50,7 +53,7 @@ static const struct cpu t[] = {
  {"Cyrix/TI 486SLC|1/0/0|1.00 off", 0,0,0,0,33, 0,0,0,0,0, {0}, 0,0,0, 4, 0,0,0,0, 0,0,0,1, 0,0,0x60000000UL},
  {"TI 486SXL|8/0/0|2.00 WT", 0,0,0,0,50, 0,0,0,0,0, {0}, 0,0,0, 4, 0,0,0,0, 1,1,0,1, 0x40},
  {"TI 486SXLC|8/0/0|1.00 WT", 0,0,0,0,25, 0,0,0,0,0, {0}, 0,0,0, 4, 0,0,0,0, 0,1,0,1, 0},
- {"Cyrix Cx486S|2/0/0|1.00 WT", 0,0,0,0,33, 0,0,0,0,0, {0}, 0,0,0, 4, 0,0,0,1, 0,1,0,1},
+ {"Cyrix Cx486S|2/0/0|1.00 WT", 0,0,0,0,33, 0,0,0,0,0, {0}, 0,0,0, 4, 0,0,0,1, 0,0,0,1},
  {"Cyrix Cx486SLC|1/0/0|1.00 WT", 0,0,0,0,33, 0,0,0,0,0, {0}, 0,0,0, 4, 1,0x00,0,1, 0,0,0,1},
  {"Cyrix Cx486DLC|1/0/0|1.00 WT", 0,0,0,0,33, 0,0,0,0,0, {0}, 0,0,0, 4, 1,0x01,0,1, 0,0,0,1},
  {"Cyrix Cx486SLC2|1/0/0|2.00 WT", 0,0,0,0,50, 0,0,0,0,0, {0}, 0,0,0, 4, 1,0x02,0,1, 0,0,0,1},

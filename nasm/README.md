@@ -87,6 +87,10 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   A line only names buses that are there and whose clock was found: `ISA/PCI/AGP : 8.33 / 33.33 / 66.67 MHz`.
   - The AGP clock is the PCI clock times two. If only one of them can be measured, the other is
     worked out from it and has a `~`. AGP is only named with a card in the slot.
+  - Intel's PIIX, PIIX3 and PIIX4 hang ISA behind PCI and stretch its clock to fit each access, so timed reads
+    show PCI's steps, not ISA's. Their datasheets give the ISA clock as PCI's divided by 4, or by 3 if bit 0 of
+    register 6Ah is set (PIIX, PIIX3). `pc_intel` in `pci.h` uses that, and half the CPU's bus as the PCI clock on
+    the 430FX, HX, VX and TX. Both have a `~`. The QR code has the ISA clock without the `~`.
   - ISA is left out on boards whose south bridge has the LPC bus instead (`pc_lpc` in `pci.h` lists
     them), and on Micro Channel machines. Port EDh still answers there, but not at an ISA clock.
   - Not in V86 mode. In a chipset without a real PCI bus the reads fit no PCI clock, so there is no PCI clock then.

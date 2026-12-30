@@ -27,7 +27,7 @@ static struct xt __far *X;
 #define QR_BUF ((u8 __far *)MK_FP(X->work, 0))
 #include "qr.h"
 static u32 r_isa, r_isard;                          /* 0.01 ns; ns */
-static u32 r_pci, r_agp; static u8 r_pcest, r_agest;   /* 0.01 ns, 0 not known; worked out from the other */
+static u8 r_isaest; static u32 r_pci, r_agp; static u8 r_pcest, r_agest;   /* 0.01 ns, 0 not known; worked out from the other */
 static struct dres {
     int ata, w32;                                   /* ATA part done; 32-bit: 1 works, -1 not */
     u32 reg, data, d32, cmd;                        /* ns: a register, a word, a dword, a command */
@@ -275,6 +275,8 @@ int  __far __cdecl a_rdmsr(u32 n, u32 __far *r);
 u32  __far __cdecl a_cr0(void);
 int  __far __cdecl a_v86(void);
 int  __far __cdecl a_et(void);
+int  __far __cdecl a_ne(void);
+int  __far __cdecl a_fpuin(void);
 int  __far __cdecl a_nexgen(void);
 int  __far __cdecl a_div52(void);
 int  __far __cdecl a_tr4(void);
@@ -288,12 +290,12 @@ void __far __cdecl a_base(u32 address);
 #include "mbcache.h"
 
 /* ---- output ---- */
-static void o_isa(void) { o_f(isa_mhz(r_isa), 2); o_s(" MHz ("); o_u((r_isa + 50) / 100); o_s(" ns)"); }
+static void o_isa(void) { if (r_isaest) o_c('~'); o_f(isa_mhz(r_isa), 2); o_s(" MHz ("); o_u((r_isa + 50) / 100); o_s(" ns)"); }
 /* A bus that isn't there has no line, and none if PCI or AGP gave no clock */
 static void o_clk(u32 c, int est) { if (est) o_c('~'); o_f(isa_mhz(c), 2); }
 static void bus_lines(void)
 {
-    if (r_isa) { o_isa(); line("ISA bus clock"); }
+    if (r_isa) { o_isa(); if (r_isaest) o_s(", from the PCI clock"); line("ISA bus clock"); }
     else if (r_isard) { o_s("not measured, read "); o_u(r_isard); o_s(" ns"); line("ISA bus clock"); }
     if (r_pci) { o_clk(r_pci, r_pcest); o_s(" MHz"); line("PCI bus clock"); }
     if (r_agp) { o_clk(r_agp, r_agest); o_s(" MHz"); line("AGP bus clock"); }
@@ -348,7 +350,7 @@ static void take(char __far *to, int max) { int i; for (i = 0; i < max - 1 && o_
 static void bus_text(void)                          /* "ISA/PCI/AGP  : 8.33 / 33.33 / 66.66 MHz" */
 {
     static const char *const name[3] = {"ISA", "PCI", "AGP"}; static u32 c[3]; static u8 est[3]; int i, n = 0;
-    c[0] = r_isa; c[1] = r_pci; c[2] = r_agp; est[1] = r_pcest; est[2] = r_agest;
+    c[0] = r_isa; c[1] = r_pci; c[2] = r_agp; est[0] = r_isaest; est[1] = r_pcest; est[2] = r_agest;
     if (!r_isa && !r_pci && !r_agp) return;
     o_c(13); o_c(23); o_c(3);
     for (i = 0; i < 3; i++) if (c[i]) { if (n++) o_c('/'); o_s(name[i]); }
@@ -459,7 +461,7 @@ static void chip_id(void)
 {
     int pci = X->chip[0];
     X->chip[0] = 0;
-    if (a_v86() || pci && c_fam > 4) return;        /* a Pentium's chipset is a PCI device */
+    if (X->noprobe || a_v86() || pci && c_fam > 4) return;        /* a Pentium's chipset is a PCI device */
     if (micro_channel()) return;
     chip_find(pci, X->chip);
 }
@@ -475,7 +477,7 @@ void __far __loadds __cdecl xt_main(struct xt __far *p)
 {
     X = p;
     switch (p->op) {
-    case XT_ISA:  isa_clock(); bus_clocks(); mb_cache(); rom_scan(); vlb_id(); box_text(); break;
+    case XT_ISA:  isa_clock(); bus_clocks(); mb_cache(); rom_scan(); if (!X->noprobe) vlb_id(); box_text(); break;
     case XT_SHOW: lines(); break;
     case XT_AGAIN: lines_again(); break;
     case XT_DISK: ata_tests(); disk_tests(); D.port = X->port; D.slave = X->slave; d_all[X->drive & 7] = D; l_start(0); ata_lines(); break;

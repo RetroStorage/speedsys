@@ -41,6 +41,20 @@ static int ct_fast(void)                            /* an ISA card's 8-bit regis
     ns = (u32)(a - b) * 8381UL / 4096 / 10;
     return ns * 2 < clk * 11;
 }
+/* Promise's caching cards put their own name before the drive's: "DC200-0 SanDisk ..." */
+static int ct_promise(void)
+{
+    u8 __far *t; int i, j, k;
+    for (i = 0; i < 4 && X->aport[i] != X->port; i++) ;
+    if (i < 4) for (j = i * 2; j < i * 2 + 2; j++) {
+        t = ed_ata(j); if (t[41] < 0x80 || t[0] != 'D' || t[1] != 'C') continue;
+        for (k = 2; t[k] >= '0' && t[k] <= '9'; k++) ;
+        if (k < 5 || k > 6 || t[k] != '-' || t[k + 1] < '0' || t[k + 1] > '9' || t[k + 2] != ' ') continue;
+        o_s("Promise "); for (i = 0; i < k; i++) o_c(t[i]);
+        return 1;
+    }
+    return 0;
+}
 static void ctrl_id(int drive)                      /* the BIOS drive, 0 none */
 {
     static const char *const kind[9] = {"PCI SCSI", "PCI IDE", 0, 0, "PCI RAID", "PCI ATA", "PCI SATA", "PCI SAS", "PCI NVMe"};
@@ -54,7 +68,7 @@ static void ctrl_id(int drive)                      /* the BIOS drive, 0 none */
         o_s(s < 9 && kind[s] ? kind[s] : "PCI disk controller");
     } else if (X->port) {
         if (vl_id && X->port == 0x1F0) { ct_kind = 2; o_s(vl_name[vl_id]); }
-        else { ct_kind = 3; ct_no = (u8)ct_fast(); o_s(ct_no ? "VLB IDE" : "Legacy IDE"); }
+        else { ct_kind = 3; ct_no = (u8)ct_fast(); if (!ct_promise()) o_s(ct_no ? "VLB IDE" : "Legacy IDE"); }
     }
     take(X->ide, sizeof X->ide);
 }

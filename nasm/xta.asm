@@ -4,7 +4,7 @@
           bits 16
 
 SEGMENT XTA_TEXT public class=CODE align=16
-          global _a_cpuid,_a_rdmsr,_a_cr0,_a_v86,_a_et,_a_nexgen,_a_div52
+          global _a_ne,_a_fpuin,_a_cpuid,_a_rdmsr,_a_cr0,_a_v86,_a_et,_a_nexgen,_a_div52
           global _a_tr4,_a_adds,_a_fdiv,_a_cyr,_a_cyw
 
 ; void a_cpuid(u32 leaf, u32 sub, u32 __far *r): eax ebx ecx edx
@@ -112,6 +112,94 @@ _a_cr0:
 ; int a_v86(void): 1 in V86 mode
 _a_v86:
           smsw    ax
+          and     ax,1
+          retf
+
+; int a_fpuin(void): 1 if the FPU is in the CPU: FLD1 and FSTP together take less
+; than half of a DIV by a doubleword (38 clocks). A coprocessor gets both over
+; the bus, and needs longer than a whole one. Best of 4, for refresh and the like
+%macro FPUT 2                           ; count loops of the code in %1, to %2
+          mov     al,0
+          out     43h,al
+          in      al,40h
+          mov     bl,al
+          in      al,40h
+          mov     bh,al
+          mov     cx,50
+%%n:
+          %1
+          loop    %%n
+          mov     al,0
+          out     43h,al
+          in      al,40h
+          mov     ah,al
+          in      al,40h
+          xchg    al,ah
+          sub     bx,ax
+          cmp     bx,%2
+          jae     short %%s
+          mov     %2,bx
+%%s:
+%endmacro
+%macro FPUP 0
+          %rep 8
+          fld1
+          fstp    st0
+          %endrep
+%endmacro
+%macro FDIVP 0
+          %rep 8
+          xor     edx,edx
+          mov     eax,12345678h
+          div     ebp
+          %endrep
+%endmacro
+_a_fpuin:
+          push    ebp
+          push    ebx
+          push    si
+          push    di
+          pushf
+          cli
+          fninit
+          mov     ebp,7
+          mov     si,0FFFFh
+          mov     di,si
+          %rep 4
+          FPUT    FPUP,si
+          FPUT    FDIVP,di
+          %endrep
+          fninit
+          popf
+          xor     ax,ax
+          shl     si,1
+          jc      short .no
+          cmp     si,di
+          jae     short .no
+          inc     ax
+.no:
+          pop     di
+          pop     si
+          pop     ebx
+          pop     ebp
+          retf
+
+; int a_ne(void): 1 if CR0.NE can be changed: the FPU is in the CPU
+_a_ne:
+          push    ebx
+          pushf
+          cli
+          mov     ebx,cr0
+          mov     eax,ebx
+          xor     al,20h
+          mov     cr0,eax
+          jmp     short $+2
+          mov     eax,cr0
+          mov     cr0,ebx
+          popf
+          xor     eax,ebx
+          pop     ebx
+          shr     ax,5
           and     ax,1
           retf
 

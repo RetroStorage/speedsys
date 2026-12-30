@@ -50,14 +50,24 @@ static const char *const s_cyrs[4] = {"Cyrix Cx486S", "Cyrix Cx486S2", "Cyrix Cx
 
 /* DIR0 and DIR1 if there are any, and what they say about the clock. The way
  * to find out is Cyrix's and Linux's: the first Cx486SLC/DLC and TI's chips
- * have no DIRs, and no writable MAPEN bits in CCR3 either. */
+ * have no DIRs, and no writable MAPEN bits in CCR3 either.
+ * But a register the CPU doesn't have goes out to the chipset, and a board with a TI
+ * 486SXLC hangs when FEh is read. So a CPU without an FPU of its own is only asked if
+ * its cache isn't a TI486SXL's. The read of CCR0 is for a bus that keeps the last value. */
+static int dir_safe(void)
+{
+    if (X->noprobe) return 0;
+    if (c_fam) return 1;                                    /* CPUID says it's Cyrix's */
+    if (X->c_class & 0x40 && (c_v86 || a_ne()) && a_fpuin()) return 1;
+    return !c_v86 && a_tr4() != 1;
+}
 static void cyrix_dir(void)
 {
     static const u8 m1[8] = {4, 8, 0, 0, 16, 12, 0, 0};     /* x 4; index & 5 */
     static const u8 m2[8] = {4, 8, 10, 12, 14, 16, 18, 20};
     static const u8 gx1[8] = {4, 6, 4, 6, 7, 8, 7, 5}, gx2[8] = {4, 10, 4, 6, 9, 5, 7, 8};
     int c3 = a_cyr(0xC3), t, l, q = 0;
-    a_cyw(0xC3, c3 ^ 0x80); t = a_cyr(0xC3); a_cyw(0xC3, c3);
+    a_cyw(0xC3, c3 ^ 0x80); a_cyr(0xC0); t = a_cyr(0xC3); a_cyw(0xC3, c3);
     if (!((t ^ c3) & 0x80)) return;
     X->c_dirok = 1; X->c_dir0 = (u8)a_cyr(0xFE); X->c_dir1 = (u8)a_cyr(0xFF);
     l = X->c_dir0 & 15;
@@ -74,7 +84,7 @@ static void cyrix_dir(void)
 }
 static void cyrix_name(void)
 {
-    int l = X->c_dir0 & 15, et, t;
+    int l = X->c_dir0 & 15, t;
     X->c_div = 4765138UL;                                   /* DIV by a doubleword: 38 or 39 clocks */
     if (X->c_dirok) switch (X->c_dir0 >> 4) {
     case 0: X->c_l1 = 1; if (l < 8) cname(s_cyr0[l]); else cname("Cyrix Cx486SLC/DLC"); return;
@@ -90,16 +100,16 @@ static void cyrix_name(void)
     case 5: X->c_div = 1597501UL; X->c_l1 = 64; cname(X->c_dir1 > 7 && X->c_dir1 < 0x80 ? "Cyrix M II" : "Cyrix 6x86MX"); return;
     default: return;                                        /* SPEEDSYS shows the number */
     }
+    if (X->noprobe || c_v86) { X->c_l1 = 1; cname("Cyrix/TI 486"); return; }
+    if (a_tr4() == 1) {
+        X->c_l1 = 8; X->c_ratio = a_cyr(0xC0) & 0x40 ? 200 : 100;
+        cname(a_et() ? "TI 486SXL" : "TI 486SXLC"); return;
+    }
     /* no DIRs. Bit 2 of CCR2 is there on a Cx486S */
-    l = a_cyr(0xC2); a_cyw(0xC2, l ^ 4); t = a_cyr(0xC2); a_cyw(0xC2, l);
+    l = a_cyr(0xC2); a_cyw(0xC2, l ^ 4); a_cyr(0xC0); t = a_cyr(0xC2); a_cyw(0xC2, l);
     if ((t ^ l) & 4) { X->c_l1 = 2; X->c_ratio = 100; cname("Cyrix Cx486S"); return; }
     X->c_l1 = 1; X->c_ratio = 100;
-    if (c_v86) { cname("Cyrix/TI 486SLC/DLC"); return; }
-    et = a_et();
-    if (a_tr4() == 1) {
-        X->c_l1 = 8; if (a_cyr(0xC0) & 0x40) X->c_ratio = 200;
-        cname(et ? "TI 486SXL" : "TI 486SXLC");
-    } else cname(et ? "Cyrix/TI 486DLC" : "Cyrix/TI 486SLC");
+    cname(a_et() ? "Cyrix/TI 486DLC" : "Cyrix/TI 486SLC");
 }
 /* IBM's own 486s have registers of their own at MSR 1000h */
 static int ibm(void)
@@ -123,7 +133,7 @@ static void old_cpu(void)
         cname(c_v86 ? "80386" : a_et() ? "80386DX" : "80386SX");
         return;
     }
-    if (a_div52()) { cyrix_dir(); cyrix_name(); return; }
+    if (a_div52()) { if (dir_safe()) cyrix_dir(); cyrix_name(); return; }
     X->c_l1 = 8;                                            /* a 486 from Intel or AMD */
 }
 
@@ -221,7 +231,7 @@ static void new_cpu(void)
     if (c_fam >= 15 || c_fam == 6) c_mod += (int)(c_sig >> 12) & 0xF0;
     leaf(0x80000000UL, 0); c_xmax = c_r[0] >= 0x80000000UL && c_r[0] < 0x80010000UL ? c_r[0] : 0;
     brand();
-    if (c_vend == V_CYRIX && c_fam <= 6 && !(c_fam == 6 && c_mod)) cyrix_dir();
+    if (c_vend == V_CYRIX && c_fam <= 6 && !(c_fam == 6 && c_mod) && dir_safe()) cyrix_dir();
     if (c_vend == V_UMC) {
         cname(c_mod == 1 ? "UMC U5D" : c_mod == 2 ? "UMC U5S" : c_mod == 3 ? "UMC U486DX2" : c_mod == 5 ? "UMC U486SX2" : "UMC 486");
         X->c_ratio = c_mod == 3 || c_mod == 5 ? 200 : 100;

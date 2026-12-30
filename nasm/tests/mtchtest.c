@@ -49,6 +49,7 @@ static void a_int(int no, struct rg *r)
         if (bd[d].ver > 2) { *(u16 *)(ed_buf + 0x1E) = 0xBEDD; memcpy(ed_buf + 0x24, "PCI ", 4); ed_buf[0x31] = (u8)bd[d].pci; }
         r->fl = 0; r->ax = 0; return;
     }
+    if (bd[d].pci == 99) { r->ax = 0; r->fl = 0; r->cx = 0xFEFF; r->dx = 0x0E01; return; }      /* 1023 x 15 x 63 */
     i = bd[d].size < 1032192UL ? 16 : 255; c = bd[d].size / (i * 63UL); if (c > 1024) c = 1024; c--;
     r->ax = 0; r->fl = 0; r->cx = (u16)(c << 8 | c >> 2 & 0xC0 | 63); r->dx = (u16)(i - 1 << 8 | 1);
 }
@@ -75,7 +76,7 @@ static void run(const char *name, const char *what)
     ctrl_all(); got[l++] = ' ';
     for (i = 0; i < n; i++) {
         for (g = -1, k = 0; X->order[k] != 0xFF && X->order[k] != SL_DRV + i; k++) if (X->order[k] >= SL_CTL) g = X->order[k] - SL_CTL;
-        got[l++] = (char)(g < 0 || !X->ctl[g][0] ? '?' : X->ctl[g][0] == 1 ? '0' + X->ctl[g][1] - 1 : 'L');
+        got[l++] = (char)(g < 0 || !X->ctl[g][0] ? '?' : X->ctl[g][0] == 1 ? '0' + X->ctl[g][1] - 1 : X->ctl[g][0]);
     }
     got[l] = 0; k = strcmp(got, what); if (k) bad = 1;
     printf("%s %-52s %s\n", k ? "WRONG" : "ok   ", name, got);
@@ -96,6 +97,8 @@ int main(void)
     start(3); pci(0, 7, 1, 0x80, 0); for (v = 0; v < 3; v++) { bd[v].size = 202752UL; ata(v, 204624UL); }
     run("three of one size on three places", "012 000");
     start(1); X->pcin = 0; X->pciseg = 0; bd[0].size = 202752UL; ata(1, 204624UL); run("one drive, no PCI", "1 L");
+    start(1); X->pcin = 0; X->pciseg = 0; bd[0].pci = 99; ata(0, 15625008UL); memcpy(mem + 0x1100, "DC200-0 SanDisk SDCFX-008G", 26); run("8 GB behind a Promise DC200 that stops at 504 MB", "0 P");
+    start(2); X->pcin = 0; X->pciseg = 0; bd[0].pci = bd[1].pci = 99; ata(0, 15625008UL); run("two such BIOS drives, one ATA drive", "-- ??");
     start(1); X->pcin = 0; X->pciseg = 0; bd[0].size = 16450560UL; ata(0, SAN); run("one drive, the BIOS stops at 8 GB", "0 L");
     start(1); X->pcin = 0; X->pciseg = 0; bd[0].size = 4000000UL; ata(0, SAN); run("one BIOS drive, another ATA drive", "- ?");
     start(1); pci(0, 7, 1, 0x80, 0); pci(1, 9, 0, 0, 0xE800); bd[0].size = 8000000UL; run("a SCSI drive, IDE ports empty", "- 1");

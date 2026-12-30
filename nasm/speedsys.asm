@@ -2217,6 +2217,8 @@ NextDOSSimvol:
           jz      DetectEnableI13E
           cmp     al,0x77
           jz      DetectEnableWriteTestHDD
+          cmp     al,'n'
+          jz      XtDetectNC
           mov     byte [BufNoErr],0
           jmp     EndPoiskNextDOSSimvol
 DetectProb:
@@ -2378,7 +2380,7 @@ DetectHDDTest:
           dec     cx
           or      al,32
           cmp     al,0x64
-          jnz     short EndPoiskNextDOSSimvol
+          jnz     EndPoiskNextDOSSimvol
           cmp     byte [CDROMTest],0
           jnz     short EndPoiskNextDOSSimvol
           inc     byte [BufNoErr]
@@ -2398,6 +2400,16 @@ DetectEnableWriteTestHDD:
           mov     byte [EnableWriteHDDInCL],1
           jmp     NextDOSSimvol
 
+XtDetectNC:                             ; NC: no register checks
+          mov     byte [BufNoErr],0
+          lodsb
+          dec     cx
+          or      al,32
+          cmp     al,'c'
+          jnz     EndPoiskNextDOSSimvol
+          inc     byte [BufNoErr]
+          mov     byte [XT_noprobe],1
+          jmp     NextDOSSimvol
 DetectDisableMem:
           mov     byte [BufNoErr],0
           lodsb
@@ -3558,6 +3570,10 @@ XtHaveA20:
           mov     byte [XT_pcilen],PCIDevLength
           mov     ax,[PCIDevRepSeg]
           mov     [XT_pciseg],ax
+          mov     ax,[ClockRatio]
+          mov     [XT_ratio],ax
+          mov     eax,[MHzTSCFull]
+          mov     [XT_cmhz],eax
           mov     ax,0                  ; bus clocks, MB cache
           call    XtRun
           cmp     byte [XT_isa],0
