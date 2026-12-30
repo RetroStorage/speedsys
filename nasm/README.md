@@ -115,7 +115,7 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   estimate; anything slower than PIO 0 is `~PIO 0`, too. The "PIO" in the drive
   graph's heading is still the original one: what the drive says it can do.
 - **The memory test is optional.** It used to run before the memory graph. Now it comes
-  after it: ENTER runs it, SPACE skips it, ESC ends the tests. With `HD` or `CD` on the
+  after it, in a window where Drive Selection comes next: ENTER runs it, SPACE skips it, ESC ends the tests. With `HD` or `CD` on the
   command line it is left out; `L` runs it in any case, in a loop. The test is the same: add up
   extended memory, change every dword nine times so that the old contents come back, add it up again.
   - The drive's window shows it at work: a map with a box for every 256 KB (more from 128 MB on)

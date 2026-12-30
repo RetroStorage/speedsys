@@ -1101,7 +1101,11 @@ MesPressAnyKey     db 22,3,32,17,7+8,'Press ',17,2+8,'ESC',17,7+8,' to exit.',0
 MesPressC          db 22,3,31,17,7+8,'Press ',17,2+8,'C',17,7+8,'- add comments, ',17,2+8,'S',17,7+8,'- Save As... or',17,2+8,' ENTER',17,7+8,'.',0
 MesPressR          db 22,3,32,17,7+8,'Press ',17,2+8,'R',17,7+8,' for report, ',17,2+8,'Q',17,7+8,' for QR code.',0
 MesQRLong          db 22,3,31,17,4,'Results too long for a QR code.',0
-MesAskMem          db 22,3,32,17,7+8,'Press ',17,2+8,'ENTER',17,7+8,' to test memory, ',17,2+8,'SPACE',17,7+8,' to skip it.',0
+MesAskMem          db 22,3,32,17,7+8,'Use keys: ',17,2+8,'ENTER SPACE ESC',17,7+8,'.',0
+MesMemWindow       db 22,69,4,17,3+8,18,'Memory Test',19
+                   db 22,70,6,17,2+8,'ENTER',17,7+8,'  test it'
+                   db 22,70,7,17,2+8,'SPACE',17,7+8,'  skip it'
+                   db 22,70,8,17,2+8,'ESC',17,7+8,'    end tests',0
 MesPressDriveSl    db 22,3,32,17,7+8,'Use keys: ',17,2+8,25,24,' ',25,25,' ENTER SPACE ESC',17,7+8,'.',0
 MesPressI          db 22,3,33,17,7+8,'Press ',17,2+8,'I',17,7+8,' for PCI/PnP info, ',17,2+8,'ESC',17,7+8,' to exit.',0
 MesPressIM         db 22,3,33,17,7+8,'Press ',17,2+8,'I',17,7+8,' for PCI/PnP, ',17,2+8,'M',17,7+8,' for memory, ',17,2+8,'ESC',17,7+8,' to exit.',0
@@ -11698,14 +11702,30 @@ XtMemTest:
           call    ClearWindowMesages
           mov     si,MesAskMem
           call    ColorStr6x8
+          mov     ax,404                ; where Drive Selection will be
+          mov     bx,36
+          mov     cx,124
+          mov     dx,6*8
+          mov     bp,3+8
+          call    ColorFrame
+          mov     si,MesMemWindow
+          call    ColorStr6x8
 XtMemAsk:
           call    GetCh
+          cmp     al,1Bh
+          jz      short XtMemAnswer
+          cmp     al,0x20
+          jz      short XtMemAnswer
+          cmp     al,0Dh
+          jnz     short XtMemAsk
+XtMemAnswer:
+          push    ax
+          call    ClearRightScreen
+          pop     ax
           cmp     al,1Bh
           jz      short XtMemNoKey
           cmp     al,0x20
           jz      short XtMemNo
-          cmp     al,0Dh
-          jnz     short XtMemAsk
 XtMemStart:
           call    ClearWindowMesages
           mov     si,MesESC
