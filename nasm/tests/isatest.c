@@ -12,6 +12,8 @@ static void pit3(void) { _disable(); outp(0x43, 0x36); outp(0x40, 0); outp(0x40,
 static u16 pit(void) { u16 c; outp(0x43, 0); c = (u16)inp(0x40); return (u16)(c | inp(0x40) << 8); }
 #include "../isa.h"
 static FILE *f;
+static int card = -1;                               /* the first PCI device that is no bridge */
+static void sweep(u16 port, int rd, int n, u16 step);
 static void out32(u16 port, u32 v);
 #pragma aux out32 = 0x66 0xC1 0xE2 0x10 0x66 0x0F 0xB7 0xC0 0x66 0x09 0xD0 0x89 0xCA 0x66 0xEF \
     parm [cx] [dx ax] modify [ax dx];               /* EAX = DX:AX; OUT CX,EAX */
@@ -22,6 +24,11 @@ static u32 cfg(int d, int fn, int reg)
     u32 v; _disable(); out32(0xCF8, 0x80000000UL | (u32)d << 11 | (u32)fn << 8 | reg); v = in32(0xCFC); out32(0xCF8, 0); _enable();
     return v;
 }
+/* Reads of the host bridge's and the first PCI card's ID with a growing delay: do they show the PCI clock? */
+static void pcisweep(int d)
+{
+    out32(0xCF8, 0x80000000UL | (u32)d << 11); fprintf(f, "\nPCI device %02X:", d); sweep(0xCFC, 1, 250, 1); out32(0xCF8, 0);
+}
 /* The settings of the host, ISA and IDE bridges on bus 0 */
 static void chips(void)
 {
@@ -30,13 +37,13 @@ static void chips(void)
     if (r.w.cflag & 1 || r.h.ah || !(r.h.al & 1)) { fprintf(f, "no PCI\n"); return; }
     for (d = 0; d < 32; d++) for (fn = 0; fn < 8; fn++) {
         id = cfg(d, fn, 0); if ((u16)id == 0xFFFF || !(u16)id) { if (!fn) break; continue; }
-        c = cfg(d, fn, 8) >> 16;
+        c = cfg(d, fn, 8) >> 16; if (card < 0 && c >> 8 != 6 && !fn) card = d;
         if (c == 0x600 || c == 0x601 || c == 0x101 || c == 0x680) {
             fprintf(f, "PCI %02X-%d %04X:%04X class %04X", d, fn, (u16)id, (u16)(id >> 16), (u16)c);
             for (i = 0; i < 256; i += 4) { if (i % 32 == 0) fprintf(f, "\n  %02X:", i); fprintf(f, " %08lX", cfg(d, fn, i)); }
             fprintf(f, "\n");
         }
-        if (!fn && !(cfg(d, 0, 12) & 0x800000UL)) break;
+        if (!fn && !(cfg(d, 0, 12) & 0x800000UL) && id != 0x122E8086UL) break;     /* a PIIX may hide its IDE part */
     }
 }
 static void sweep(u16 port, int rd, int n, u16 step)
@@ -72,6 +79,7 @@ int main(void)
     }
     sweep(0xED, 1, 250, 4); sweep(0xED, 1, 100, 1); sweep(0xED, 1, 100, 24); sweep(0x3DA, 1, 250, 4); sweep(0xED, 2, 60, 2); sweep(0xED, 3, 20, 4);
     sweep(0x80, 1, 125, 8); sweep(0x61, 1, 60, 2);
+    if (card >= 0) pcisweep(card);
     if (fclose(f)) { printf("Can't write ISATEST.TXT\n"); return 1; }
     printf("ISA clock found: %lu.%02lu ns. The timings are in ISATEST.TXT.\n", r_isa / 100, r_isa % 100);
     return 0;

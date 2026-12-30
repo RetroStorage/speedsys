@@ -9241,7 +9241,9 @@ FaundAGPVideoForRep:
           call    UnpackPCIString
 
           call    PutToReportBuf
-          mov     ebx,[AGPStatusReg]
+          mov     ecx,[AGPStatusReg]
+          call    XtAgpRates
+          mov     bl,cl
           test    bl,1111b
           jz      short NotPresentForRepSupAGPRate
           mov     si,MesSupportAGPrate
@@ -9255,24 +9257,33 @@ FaundAGPVideoForRep:
 NotSupportAGP1x:
           test    bl,10b
           jz      short NotSupportAGP2x
+          test    bl,1
+          jz      short XtNoComma2x
           mov     ax,0x202c
           call    PutWordToReportBuf
+XtNoComma2x:
           mov     byte [NumSupportAGPrate],0x32
           mov     si,NumSupportAGPrate
           call    PutToReportBuf
 NotSupportAGP2x:
           test    bl,100b
           jz      short NotSupportAGP4x
+          test    bl,3
+          jz      short XtNoComma4x
           mov     ax,0x202c
           call    PutWordToReportBuf
+XtNoComma4x:
           mov     byte [NumSupportAGPrate],0x34
           mov     si,NumSupportAGPrate
           call    PutToReportBuf
 NotSupportAGP4x:
           test    bl,1000b
           jz      short NotSupportAGP8x
+          test    bl,7
+          jz      short XtNoComma8x
           mov     ax,0x202c
           call    PutWordToReportBuf
+XtNoComma8x:
           mov     byte [NumSupportAGPrate],0x38
           mov     si,NumSupportAGPrate
           call    PutToReportBuf
@@ -19273,6 +19284,7 @@ FaundAGPcap:
           mov     byte [FoundAGPController],1
           mov     [AGPStatusReg],ecx
           pop     di
+          call    XtAgpRates
           mov     al,8
           test    cl,1000b
           jnz     short SupportAGP8x
@@ -19296,6 +19308,7 @@ SupportAGP1x:
           call    ReadPCIConfigDword
           jc      short GetFullPCIConfigErr
           mov     [AGPCommandReg],ecx
+          call    XtAgpRates
           mov     al,8
           test    cl,1000b
           jnz     short AGP4xDataRate
@@ -19322,6 +19335,16 @@ ExitGetFullPCIConfig:
 GetFullPCIConfigErr:
           ret
 ; ENDP GetFullPCIConfig
+
+; cl = the rates of an AGP status or command register: bits 0 to 3 become 1x, 2x, 4x, 8x.
+; With bit 3 of the status set (AGP 3.0) the register's bits 0 and 1 are 4x and 8x
+XtAgpRates:
+          test    byte [AGPStatusReg],1000b
+          jz      short XtAgpRatesOk
+          and     cl,11b
+          shl     cl,2
+XtAgpRatesOk:
+          ret
 
 GetPCIBaseMemoryRange:
           call    ReadPCIConfigDword

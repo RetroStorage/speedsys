@@ -285,6 +285,7 @@ PCIClassName       db 000h,000h,001h,'SCSI Controller',0
                    db 000h,002h,00Ch,'SSA Serial Bus',0
                    db 000h,003h,00Ch,'USB (UHCI)',0
                    db 010h,003h,00Ch,'USB (OHCI)',0
+                   db 020h,003h,00Ch,'USB 2.0 (EHCI)',0
                    db 080h,003h,00Ch,'USB',0
                    db 0FEh,003h,00Ch,'USB Device',0
                    db 000h,004h,00Ch,'Fibre Channel',0
@@ -469,6 +470,8 @@ PCIDevData1        db 002h,03Dh,000h,'Real 3D'
                    db 000h,047h,041h,0xED,' GL Z1',0x83,'/',0xF7,0xAE,'} (',0xFE,' MB, 4P)';';';)';4P)';)';8 MB, 4P)'
                    db 000h,058h,041h,0xD8,0xC6,0xC3,' Mach32AX{';32AX{';AX{';{';I+3D}';celerator'
                    db 000h,064h,041h,'Radeon 9500 Series (R300) - Secondary'
+                   db 000h,049h,04Ah,'Radeon X800 PRO/GTO{'
+                   db 000h,069h,04Ah,'Radeon X800 PRO/GTO - Secondary'
                    db 000h,067h,041h,0xED,' GL Z1/Z1',0xC3,' Secondary',0xAE,'}';}';}';eo}';celerator'
                    db 000h,042h,042h,004h,002h,010h,0AAh,002h,'Radeon 8500 All-in-Wonder DV Edition{';I+3D}';celerator'
                    db 000h,042h,042h,'Radeon 8500 DV{';I+3D}';celerator'
