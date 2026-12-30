@@ -101,7 +101,7 @@ static void cyrix_name(void)
     default: return;                                        /* SPEEDSYS shows the number */
     }
     if (X->noprobe || c_v86) { X->c_l1 = 1; cname("Cyrix/TI 486"); return; }
-    if (a_tr4() == 1) {
+    if (a_tr4() >= 1) {
         X->c_l1 = 8; X->c_ratio = a_cyr(0xC0) & 0x40 ? 200 : 100;
         cname(a_et() ? "TI 486SXL" : "TI 486SXLC"); return;
     }

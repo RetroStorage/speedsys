@@ -118,7 +118,8 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
     that is the size its own page table covers.
 - **ATA timing**, for a drive on an IDE port: time per register access, per
   16-bit data word and per 32-bit data access, and the time a command takes
-  without touching the disk (CHECK POWER MODE).
+  without touching the disk (CHECK POWER MODE). The data is IDENTIFY's. Drives without moving parts (word 217
+  is 1, or a CF card's signature) read their first 32 sectors instead, 8 at a time; the fastest sector counts.
 - **PIO estimate**, from the measured cycle times. A `~` marks it as an
   estimate; anything slower than PIO 0 is `~PIO 0`, too. The "PIO" in the drive
   graph's heading is still the original one: what the drive says it can do.

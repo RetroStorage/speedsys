@@ -258,14 +258,15 @@ _a_div52:
           retf
 
 ; int a_tr4(void): TI's test for a TI486SXL(C). Bit 9 of the cache tag stays
-; set with 1 KB of cache, not with 8 KB. 0: 1 KB, 1: 8 KB, -1: no such register
+; set with 1 KB of cache, not with 8 KB. 0: 1 KB, 1: 8 KB, -1: no such register,
+; 2: not even bit 16 stayed set, as in an emulator without these registers
 _a_tr4:
           push    ebx
           pushf
           cli
           call    hook
           mov     word [cs:skip],3
-          mov     eax,200h
+          mov     eax,10200h
           db      0Fh,26h,0E0h          ; mov tr4,eax
           mov     eax,1
           db      0Fh,26h,0E8h          ; mov tr5,eax: write
@@ -284,6 +285,9 @@ _a_tr4:
           jne     short .done
           inc     ax
           test    bh,2
+          jnz     short .done
+          inc     ax
+          test    ebx,10000h
           jnz     short .done
           inc     ax
 .done:

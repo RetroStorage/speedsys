@@ -158,6 +158,32 @@ static u16 identify(u16 *p, int wide)
 }
 /* Words 128 up can change from one read to the next: caching cards keep counters there */
 static int same(void) { int i; for (i = 0; i < 128; i++) if (id0[i] != id1[i]) return 0; return 1; }
+/* The drive says it doesn't spin: a solid state drive, or a CF card by its signature */
+static int still(void) { return id0[217] == 1 || id0[0] == 0x848A; }
+/* The first 32 sectors, 8 at a time: the timer counts of the fastest one's data, 0 failed.
+ * What a drive hands over is the same speed as for IDENTIFY, or faster: a sector comes out of its buffer */
+static u16 sectors(int wide)
+{
+    u16 best = 0xFFFF, a, b; int i, k;
+    if (!(id0[49] & 0x200)) return 0;               /* no LBA */
+    for (k = 0; k < 4; k++) {
+        if (!nbusy()) return 0;
+        outp(io + 6, dh | 0x40); d400();
+        if (!nbusy()) return 0;
+        outp(io + 2, 8); outp(io + 3, k * 8); outp(io + 4, 0); outp(io + 5, 0);
+        outp(io + 7, 0x20); d400();
+        for (i = 0; i < 8; i++) {
+            if (!drq()) return 0;
+            _disable(); a = pit();
+            if (wide) insd_(io, 128, id1); else insw_(io, 256, id1);
+            b = pit(); _enable();
+            d400();
+            if ((u16)(a - b) < best) best = a - b;
+        }
+        if (!nbusy() || inp(io + 7) & 0x29) return 0;   /* fault, data left, error */
+    }
+    return best;
+}
 /* ns per transfer from the fastest of 8 reads, less the timer reads themselves */
 static u32 port_ns(int wide)
 {
@@ -168,6 +194,7 @@ static u32 port_ns(int wide)
         if (!c || !same()) return 0;
         if (c < best) best = c;
     }
+    if (still() && (c = sectors(wide)) != 0) best = c;
     best = best > o ? best - o : 1;
     return best * 83810UL / 100 / (wide ? 128 : 256);
 }
