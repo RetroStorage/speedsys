@@ -1,4 +1,4 @@
-# SPEEDSYS 4.80 beta 1 (NASM)
+# SPEEDSYS 5.00 (NASM)
 
 A modified version of Vladimir Afanasiev's System Speed Test, based on the
 4.79 source in [../src](../src). GNU GPL, like the original. The "not modified
@@ -215,8 +215,17 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   `5398 RPM, Cache: 418KB, Supports PIO 4, UDMA 2`: what the drive claims, not the mode in use. A drive that
   lists its PIO mode only in IDENTIFY word 51 was shown one mode too high (2 as 3),
   on the screen and in the report.
-- **Where the new values are on the screen.** The ISA clock is below the external
-  clock, only if one was found. MB Cache is below the memory bandwidth. The ATA
+- **The left side is five boxes**: processor, mainboard, video, storage and ROMs. While they are
+  being filled, `ColorStr6x8` keeps the text (`BoxKeep` in avvlib.asm), each line in a slot of
+  its own; `XtBoxAll` in speedsys.asm then draws the slots in the order of `XtBoxes`. An empty box
+  is left out, and where the message window begins nothing more is drawn. The lists of `M` and `I`
+  and the CD test need the lower half: `XtLow` moves the message window up for them.
+- **Drives are listed under their controller** (`ctrl_all` in ctrl.h): one for each port, or for
+  each PCI device. `Unknown`: the drive isn't on an IDE port and no PCI controller fits.
+- **Option ROMs have names** (`rom_name` in rom.h): the product in a Plug and Play header, or a
+  known maker's name, or the text around the word BIOS. `tests/romtest.c` shows them for ROM files.
+- **Where the other values are.** The bus clocks are at the end of the mainboard box, only if one
+  was found. The memory bandwidth is only in the report. The ATA
   times are in the drive's window, below its speeds, one to a line: register access,
   command time, 16-bit and 32-bit data speed (`NA` if 32-bit does not work). The
   PIO modes and times behind the data speeds, the 1/8/63 sector

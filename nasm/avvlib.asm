@@ -1,3 +1,6 @@
+%define BOXMAX  3500       ; bytes for the text of the boxes on the left
+%define MSGWIDE 356        ; the message window's inside
+%define CPUBAR  357        ; the top of the processor's bar, as in speedsys.asm
 ; Converted from src/AVVLIB.ASM (TASM Ideal mode) by tools/ideal2nasm.pl
           cpu 686
           bits 16
@@ -823,7 +826,17 @@ font6x8            db 000h,000h,000h,000h,000h,000h,000h,000h,038h,044h,06Ch,044
                    db 000h,000h,72,72,72,72,116,64,000h,01Ch,010h,010h,050h,050h,020h,000h
                    db 44,72,76,40,0,0,0,0,32,144,16,160,0,0,0,0
                    db 120,44,40,40,0,0,0,0,128,128,128,128,0,0,0,0
-                   global Ypos6x8,YPix
+                   global Ypos6x8,YPix,Xpos6x8Space
+          global BoxCap,BoxSlot,BoxPtr,BoxEndp,BoxText,MsgRows
+; The boxes on the left. While BoxCap is not 0 ColorStr6x8 keeps what it is given instead of
+; printing it: a new line (13) goes to the next slot. XtBoxAll in speedsys.asm prints them
+BoxCap             db 0
+BoxSlot            db 0         ; the slot being filled
+MsgRows            db 6         ; how much lower than row 31 the message window is
+                   align 2, db 0
+BoxPtr             times 61 dw 0        ; each slot's text, 0: none
+BoxEndp            dw BoxText
+BoxText            times BOXMAX db 0
 YPix               dw 0         ; ColorStr6x8 draws this much lower: pixels * 80
 Ypos6x8            db 0
 Xpos6x8            db 0
@@ -1878,6 +1891,56 @@ NotPutRectangle:
           pop     bx
           ret
 ; ENDP Rectangle
+; Keeps a string for the boxes: si
+BoxKeep:
+          push    ax
+          push    bx
+          push    di
+          push    si
+          cld
+          mov     di,[BoxEndp]
+BoxNext:
+          lodsb
+          or      al,al
+          jz      short BoxDone
+          cmp     di,BoxText+BOXMAX-4
+          jae     short BoxDone
+          cmp     al,13
+          jnz     short BoxNotLine
+          mov     byte [di],0
+          inc     di
+          movzx   bx,byte [BoxSlot]
+          inc     byte [BoxSlot]
+          cmp     bx,60
+          jb      short BoxSlotOk
+          mov     bx,60
+BoxSlotOk:
+          add     bx,bx
+          mov     [BoxPtr+bx],di
+          jmp     short BoxNext
+BoxNotLine:
+          mov     [di],al
+          inc     di
+          cmp     al,17                 ; these have a number after them
+          jz      short BoxParam
+          cmp     al,23
+          jz      short BoxParam
+          cmp     al,25
+          jnz     short BoxNext
+BoxParam:
+          lodsb
+          mov     [di],al
+          inc     di
+          jmp     short BoxNext
+BoxDone:
+          mov     byte [di],0
+          mov     [BoxEndp],di
+          pop     si
+          pop     di
+          pop     bx
+          pop     ax
+          ret
+
           align 16
 
 ColorFrame:
@@ -2117,6 +2180,8 @@ CursorPos:
 
           align 16
 ColorStr6x8:
+          cmp     byte [BoxCap],0
+          jnz     BoxKeep
           push    ax
           push    bx
           push    cx
@@ -2150,7 +2215,7 @@ NextSimvol6x8:
           align 8
 TestingUprSimv17:
           test    al,11100000b
-          jnz     short NotUprSimv25
+          jnz     NotUprSimv25
 
           cmp     al,17
           jnz     short NotUprSimv17
@@ -2162,6 +2227,14 @@ NotUprSimv17:
           cmp     al,22
           jnz     short NotUprSimv22
           lodsw
+          cmp     al,3                  ; the message window's lines
+          jnz     short NotMsgRow
+          cmp     ah,31
+          jb      short NotMsgRow
+          cmp     ah,34
+          ja      short NotMsgRow
+          add     ah,[MsgRows]
+NotMsgRow:
           mov     [Xpos6x8],al
 
           mov     al,[Ypos6x8]
@@ -2200,7 +2273,7 @@ NotUprSimv23:
           cmp     al,31
           jnz     short NotUprSimv31
           add     word [Xpos6x8Space],3
-          jmp     short NextSimvol6x8
+          jmp     NextSimvol6x8
 NotUprSimv31:
           cmp     al,30
           jnz     short NotUprSimv30
@@ -2477,7 +2550,7 @@ ClearWindowMesages3:
           push    dx
           mov     bx,264
           mov     dx,11
-          mov     cx,294
+          mov     cx,MSGWIDE
           mov     ax,9
           jmp     short GoClearWin
 ClearWindowMesages2:
@@ -2487,7 +2560,7 @@ ClearWindowMesages2:
           push    dx
           mov     bx,256
           mov     dx,8
-          mov     cx,294
+          mov     cx,MSGWIDE
           mov     ax,9
           jmp     short GoClearWin
 ClearWindowMesages:
@@ -2497,9 +2570,18 @@ ClearWindowMesages:
           push    dx
           mov     bx,245
           mov     dx,30
-          mov     cx,294
+          mov     cx,MSGWIDE
           mov     ax,9
 GoClearWin:
+          cmp     byte [MsgRows],0
+          jnz     short MsgIsWide
+          mov     cx,294                ; beside the drive's window
+MsgIsWide:
+          push    ax
+          movzx   ax,byte [MsgRows]
+          shl     ax,3
+          add     bx,ax
+          pop     ax
           push    bp
           xor     bp,bp
           call    Rectangle
@@ -2620,7 +2702,7 @@ ClearDownScreen:
 
 UpUgol:
           cmp     cl,25h
-          mov     bx,307-8
+          mov     bx,CPUBAR-10-8
           mov     dx,12+8
           jz      short UpUgolGo
           cmp     cl,32h
@@ -2628,7 +2710,7 @@ UpUgol:
           jz      short UpUgolGo
           cmp     cl,26h
           mov     dx,12
-          mov     bx,307
+          mov     bx,CPUBAR-10
           jz      short UpUgolGo
           mov     bx,411
 UpUgolGo:
@@ -2640,7 +2722,7 @@ UpUgolGo:
           mov     cx,dx
           call    ColorVerLine
           pop     ax
-          call    CursorPos
+          call    BarCursor
           push    si
           mov     si,Mes1738
           call    ColorStr6x8
@@ -2649,8 +2731,15 @@ UpUgolGo:
           ret
 ; ENDP UpUgol
 
+BarCursor:                              ; the rows below are from when the processor's bar was 5 higher
+          cmp     al,30h
+          jae     short BarIsDrive
+          add     al,(CPUBAR-317)/8
+BarIsDrive:
+          jmp     CursorPos
+
 DownUgol:
-          mov     bx,339
+          mov     bx,CPUBAR+22
           mov     dx,12+8
           mov     bp,8
           cmp     cl,2Bh
@@ -2659,7 +2748,7 @@ DownUgol:
           cmp     cl,38h
           jz      short DownUgolGo
           sub     bp,bp
-          mov     bx,339
+          mov     bx,CPUBAR+22
           mov     dx,12
           cmp     cl,2Ah
           jz      short DownUgolGo
@@ -2680,7 +2769,7 @@ DownUgolGo:
           mov     cx,dx
           call    ColorVerLine
           pop     ax
-          call    CursorPos
+          call    BarCursor
           push    si
           mov     si,Mes1738
           call    ColorStr6x8
@@ -5861,9 +5950,15 @@ GetBlockSizeForTesting:
 ; ENDP GetBlockSizeForTesting
 
 MesagesFrame:
-          mov     ax,8
-          mov     bx,244
+          movzx   bx,byte [MsgRows]
+          shl     bx,3
+          add     bx,244
           mov     cx,296
+          cmp     byte [MsgRows],0
+          jz      short MsgFrameNarrow
+          mov     cx,MSGWIDE+2
+MsgFrameNarrow:
+          mov     ax,8
           mov     dx,31
           mov     bp,3+8
           call    ColorFrame

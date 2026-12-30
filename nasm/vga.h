@@ -72,7 +72,11 @@ static void vga_text(void)                          /* the screen: writes of 32 
 {
     int i; const char *s;
     if (!vg_kb[0][2]) return;
-    o_c(13); o_c(23); o_c(3); for (s = "VGA write    : "; *s; s++) o_c(*s); o_c(31);
-    for (i = 0; i < 3; i++) if (vg_kb[i][2]) { if (i) o_s(", "); o_s(vg_name[i]); o_c(' '); if (vg_kb[i][2] < 102400UL) o_f((vg_kb[i][2] * 10 + 512) / 1024, 1); else o_u(vg_kb[i][2] / 1024); }
-    o_s(" MB/s");
+    for (i = 0; i < 3; i++) if (vg_kb[i][2]) {
+        o_c(13); o_c(23); o_c(3);
+        o_s("VGA mode "); o_s(vg_name[i]); for (s = vg_name[i] + strlen(vg_name[i]); s < vg_name[i] + 4; s++) o_c(' ');
+        o_s(": "); o_c(31);
+        if (vg_kb[i][2] < 102400UL) o_f((vg_kb[i][2] * 10 + 512) / 1024, 1); else o_u(vg_kb[i][2] / 1024);
+        o_s(" MB/s");
+    }
 }

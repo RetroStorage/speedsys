@@ -1,6 +1,6 @@
-/* The storage controller the boot drive is on. In order: a PCI controller, a VL-bus
+/* The storage controller a drive is on. In order: a PCI controller, a VL-bus
  * chip vlb.h knows, "VLB IDE" for IDE registers faster than an ISA card's, "Legacy IDE".
- * In: X->port, the boot drive's IDE port, 0 not known; X->hrow, how many ATA drives
+ * ctrl_id in: X->port, the drive's IDE port, 0 not known; X->hrow, how many ATA drives
  * IDENTIFY found. Out: X->ide, empty if there is nothing to say; for a PCI device
  * 1, its number in the list, then the text to use if the list has no name for it.
  * Each device in the list: 3 programming interface, 4 subclass, 5 class, 39 on the
@@ -56,6 +56,36 @@ static void ctrl_id(void)
         else { ct_kind = 3; ct_no = (u8)ct_fast(); o_s(ct_no ? "VLB IDE" : "Legacy IDE"); }
     }
     take(X->ide, sizeof X->ide);
+}
+/* Every drive's controller, for the storage box: a PCI device is one controller however many
+ * channels it has, the others are one for each port. The first is the boot drive's, and stays
+ * in X->ide, ct_kind and ct_no for the report and the QR code */
+static void ctrl_all(void)
+{
+    static u16 key[6]; static u8 in[DR_MAX]; int i, g, j, n = 0; u16 k; u8 kind = 0, no = 0;
+    for (i = 0; i < DR_MAX; i++) {
+        in[i] = 0xFF;
+        if (X->dport[i] == 0xFFFF) continue;
+        for (j = 0; j < i; j++) if (X->dport[j] == X->dport[i]) { in[i] = in[j]; break; }
+        if (j < i) continue;
+        X->port = X->dport[i]; ctrl_id();
+        k = X->ide[0] == 1 ? X->ide[1] : X->port;   /* no port is this low, but for 0: not known */
+        for (g = 0; g < n && key[g] != k; g++) ;
+        if (g == n) {
+            if (n == 6) continue;
+            key[n++] = k;
+            for (j = 0; j < sizeof X->ide; j++) X->ctl[g][j] = X->ide[j];
+            if (!g) { kind = ct_kind; no = ct_no; }
+        }
+        in[i] = (u8)g;
+    }
+    if (X->dport[0] == 0xFFFF) kind = no = 0;       /* no boot drive */
+    ct_kind = kind; ct_no = no; X->nctl = (u8)n;
+    for (g = j = 0; g < n; g++) {
+        X->order[j++] = (u8)(SL_CTL + g);
+        for (i = 0; i < DR_MAX; i++) if (in[i] == g) X->order[j++] = (u8)(SL_DRV + i);
+    }
+    X->order[j] = 0xFF;
 }
 static void ctrl_line(void)
 {

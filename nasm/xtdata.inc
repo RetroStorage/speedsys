@@ -62,7 +62,7 @@ XT_chip   times 56 db 0
 XT_isa    times 64 db 0
 XT_mb     times 32 db 0
 XT_ide    times 34 db 0
-XT_vga    times 64 db 0
+XT_vga    times 128 db 0
 XT_memgr  times 6*70 dd 0
 XT_hrow   db 0
 XT_drvs   dw XtDrives
@@ -76,5 +76,9 @@ XT_msum   dd 0
 XT_mmore  db 0
 XT_mbad   db 0
 XT_mbox   times 2*9 db 0
+XT_dport  times 16 dw 0
+XT_nctl   db 0
+XT_order  times 24 db 0
+XT_ctl    times 6*34 db 0
 XT_empty  db 0
 XT_end:

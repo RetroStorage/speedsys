@@ -1,9 +1,18 @@
-# SPEEDSYS 4.80 beta 1: changes since 4.79
+# SPEEDSYS 5.00: changes since 4.79
 
 A modified version of Vladimir Afanasiev's System Speed Test, December 2026, GNU GPL.
 The original source in [src/](src/) is unchanged. The program is
 [bin/SPEEDSYS.EXE](bin/SPEEDSYS.EXE), its source is in [nasm/](nasm/). [nasm/README.md](nasm/README.md) explains each
 change, how to build it, and what was tested on which machines.
+
+## Screen
+
+- The left side is five boxes: processor, mainboard, video, storage, ROMs. What doesn't fit
+  above the message window is only in the report
+- Each drive is listed under its controller
+- Option ROMs are named, if they say what they are
+- The message window is above the benchmark bars
+- The memory bandwidth is only in the report
 
 ## Processor
 

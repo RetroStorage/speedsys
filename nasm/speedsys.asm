@@ -1,4 +1,4 @@
-; System Speed Test 4.80, a modified version of Vladimir Afanasiev's 4.79 (GNU GPL).
+; System Speed Test 5.00, a modified version of Vladimir Afanasiev's 4.79 (GNU GPL).
 ; Changes are listed in nasm/README.md. First converted from src/SPEEDSYS.ASM
 ; (TASM Ideal mode) by tools/ideal2nasm.pl; edit this file, do not convert again.
           cpu 686
@@ -19,8 +19,22 @@ ForSkaleProc       equ 1                ; 1 !!!
 Win32ModuleSize    equ 7680             ; Размер Win32 модуля
 SSTRESTMPSize      equ 1122+4           ; Win32 data
 CacheMissCor       equ 64/4
-%define SpeedsysVer '4.80',0E1h,'1'       ; in DOS text: code page 437's beta
-%define SpeedsysVerScr '4.80',127,'1'     ; on the graphics screen: font6x8's beta
+%define SpeedsysVer '5.00'       ; in DOS text: code page 437's beta
+%define SpeedsysVerScr '5.00'     ; on the graphics screen: font6x8's beta
+; The slots of the boxes' lines; xt.h has some of them too
+%define SL_BUGS  7
+%define SL_BOARD 8
+%define SL_BIOS  9
+%define SL_CHIP  10
+%define SL_OS    11
+%define SL_EMU   12
+%define SL_CACHE 13
+%define SL_MEM   14
+%define SL_BUS   15
+%define SL_MGR   16
+%define SL_VIDEO 20
+%define SL_DRV   28
+%define SL_CTL   44
 %ifndef BUILDDATE
 %define BUILDDATE 'xxx-xx-xxxx'
 %endif
@@ -346,7 +360,7 @@ SiS55x             db '55x',0
 
 BIOSVendorDetectOK db 0
 
-processorMes       db 22,3,2,17,7+8,'Processor',23,16,': ',31,0
+processorMes       db 13,23,3,17,7+8,'Processor',23,16,': ',31,0
 CPUIDunknown       db 'Unknown',0
 MesCPUparam        db 13,23,3,'CPUID (TFMS) : ',31
 NumCPUtype         times 1 db 0
@@ -541,10 +555,21 @@ DMIBiosRevision    db 0
 Structure          dw 0
 
 PerevodStroki      db 13,0
-StrTotalMem        db 13,13,23,3,'Memory size  : ',31,0
+StrTotalMem        db 13,23,3,'Memory size  : ',31,0
 MesScrMBCache      db 13,23,3,'MB Cache     : ',31,0
-MesScrIDE          db 13,23,3,'Storage Ctrl : ',31,0
-MesScrMemBand      db 13,23,3,'Mem bandwidth: ',31,0
+MesScrIDE          db 13,23,3,'Storage Ctl'
+NumScrIDE          db '1 : ',31,0
+MesUnknownIDE      db 'Unknown',0
+XtDev              db 0
+XtWhite            db 17,7+8,0
+BoxMark            dw 0                 ; what follows is replaced if it changes
+BoxLimit           dw 286               ; the boxes end above this line
+XtBoxCpu           db 0,1,2,3,4,5,6,SL_BUGS,0FFh
+XtBoxBoard         db SL_BOARD,SL_BIOS,SL_CHIP,SL_OS,SL_EMU,SL_CACHE,SL_MEM,SL_BUS,SL_MGR,0FFh
+XtBoxVideo         db 20,21,22,23,24,25,26,27,0FFh
+XtBoxRoms          db 52,53,54,55,56,57,58,59,0FFh
+                   align 2, db 0
+XtBoxes            dw XtBoxCpu,XtBoxBoard,XtBoxVideo,XT_order,XtBoxRoms,0
 TotalMem           times 4 db 0
                    db ' ',31,'MB',30,0
 MesMemoryType      db 23,26,0       ; the type follows the size
@@ -774,9 +799,9 @@ AllTestVideoMode   db 0
 VESA101105         db 0
 
 HDDTestComplite    db 0
-MesCpuTest         db 22,35+5,40,17,7+8,'Processor benchmark',0
+MesCpuTest         db 22,35+5,45,17,7+8,'Processor benchmark',0
 MesHDDTest         db 22,35+8,53,17,7+8,'Hard drive speed',0
-MesPercentCompl    db 22,14,40,18,17,7+8
+MesPercentCompl    db 22,14,45,18,17,7+8
 NumPercentCompl    times 2 db 0
                    db ' % Complete',0
 MesCDTest          db 22,35+9,53,17,7+8,'CD drive speed',0
@@ -787,7 +812,7 @@ SkippedTT          db '  ',0
 MesCDSkipped       db 17,2+8,18,'Skipped   ',0
 MesAvgMaxSkipped   db 23,79,17,2+8,18,' Skipped         ',0
 
-NumCpuSpeed        db 22,2,40,17,7+8
+NumCpuSpeed        db 22,2,45,17,7+8
 NumCpuSpeedH       times 8 db 0
                    db 0
 NumHDDSpeed        db 22,2,53,17,7+8
@@ -1898,6 +1923,7 @@ SEGMENT Cseg public class=CODE align=256
           extern GetMemPeakBandwidth32,GetMemPeakBandwidth64,GetMemPeakBandwidth128
           extern HkalaMash,HkalaMashMSB,HkalaMashCDROM
           extern Ypos6x8,YPix
+          extern Xpos6x8Space,BoxCap,BoxSlot,BoxPtr,BoxEndp,MsgRows
           extern LongTimerL,StopMotor,ColorFrame
           extern BinToAscHex,NZInMes,keywaiting,GetCh
           extern ColorVerLine,ColorLine,ColorHorLine
@@ -3243,6 +3269,8 @@ CanNotGetISAPnPinWinNT:
           xor     bp,bp
           call    Rectangle
 
+          mov     al,0                  ; the first box
+          call    XtBoxAt
           call    PrintProcessor
           call    DetectMHZ
           mov     eax,[MHzTSCFull]      ; the multiplier: for a chip without TSC,
@@ -3477,6 +3505,9 @@ GetClockRatioOK:
 
 MMXAMD3DPrinting:
 PnPBusSpeedNotSupport:
+          mov     byte [XT_order],0FFh
+          mov     byte [BoxCap],0
+          call    XtBoxAll
 
           mov     ax,[MemorySize]
           cmp     byte [DisableMem],0
@@ -3505,10 +3536,13 @@ XtHaveA20:
           call    XtRun
           cmp     byte [XT_isa],0
           jz      short XtNoIsaLine
+          mov     al,SL_BUS
+          call    XtBoxAt
           mov     si,XT_isa
           call    ColorStr6x8
-          inc     byte [ForBaseLine]
 XtNoIsaLine:
+          mov     al,SL_MEM
+          call    XtBoxAt
 
           movzx   eax,word [MemorySize]
           mov     di,TotalMem
@@ -3642,22 +3676,20 @@ MemBandDetected:
 Win32MemBandDetected:
           mov     di,NumMemSpeed
           mov     cx,5
-          call    BinToAscDec2
-          mov     si,MesScrMemBand
-          call    ColorStr6x8
-          mov     si,NumMemSpeed
-          call    NonZeroPrn
-          call    ColorStr6x8
-          inc     byte [ForBaseFrame]
+          call    BinToAscDec2          ; only for the report
 ConfigErrorForMemSpeed:
           cmp     byte [XT_mb],0
           jz      short XtNoMbLine
+          mov     al,SL_CACHE
+          call    XtBoxAt
           mov     si,MesScrMBCache
           call    ColorStr6x8
           mov     si,XT_mb
           call    ColorStr6x8
 XtNoMbLine:
 
+          mov     al,SL_VIDEO
+          call    XtBoxAt
           call    PCIDisplayAdapter
 
           push    es
@@ -3775,7 +3807,6 @@ WinNTNotPresentsForGetFixedDrive:
           mov     [NumberDrives],dl
 
           call    GetDriveNameFromWin32
-          call    PrnStorageCtrl
 
 DetectNextDrive:
           mov     dx,[TotalAllDrive]
@@ -3784,7 +3815,11 @@ DetectNextDrive:
           jz      short ExistDriveNotFound
 
           call    DetectHdd
-          jc      short GoToIncForNextDrive
+          jc      GoToIncForNextDrive
+          mov     al,[TestingHDDnumber]
+          and     al,7
+          add     al,SL_DRV
+          call    XtBoxAt
           inc     byte [TotalHDD]
           rol     word [Int13ExtDriveCapable],1
           cmp     byte [Int13ExtSup],1
@@ -3796,6 +3831,7 @@ NotDetectInt13ExtSupport:
 
           call    GetRealATAName
 
+          call    XtDrivePort
           call    GetNameTestingHDD
           jc      short HDDNameNotDetectForInfo
           mov     cx,23
@@ -3809,22 +3845,31 @@ GoToIncForNextDrive:
           jmp     DetectNextDrive
 
 ExistDriveNotFound:
+          mov     byte [XtDev],0
 
           call    SetIDEPM
+          call    XtDevSlot
           call    PrintHDD
           call    SetIDEPS
+          call    XtDevSlot
           call    PrintHDD
           call    SetIDESM
+          call    XtDevSlot
           call    PrintHDD
           call    SetIDESS
+          call    XtDevSlot
           call    PrintHDD
           call    SetIDETM
+          call    XtDevSlot
           call    PrintHDD
           call    SetIDETS
+          call    XtDevSlot
           call    PrintHDD
           call    SetIDEQM
+          call    XtDevSlot
           call    PrintHDD
           call    SetIDEQS
+          call    XtDevSlot
           call    PrintHDD
 
           cmp     word [TotalAllDrive],0
@@ -3833,30 +3878,39 @@ ExistDriveNotFound:
           jz      short HDDNotFoundSkipPerevodStroki
 HDDFoundGoToPerevodStroki:
 HDDNotFoundSkipPerevodStroki:
+          mov     byte [XtDev],0
                                         ;********** Проверка наличия CDROM **************
           mov     si,NumDriveName0
           mov     word [IDEATAPIdevices],0x4d50
+          call    XtDevSlot
           call    PrintCDROM
           mov     si,NumDriveName1
           mov     word [IDEATAPIdevices],0x5350
+          call    XtDevSlot
           call    PrintCDROM
           mov     si,NumDriveName2
           mov     word [IDEATAPIdevices],0x4d53
+          call    XtDevSlot
           call    PrintCDROM
           mov     si,NumDriveName3
           mov     word [IDEATAPIdevices],0x5353
+          call    XtDevSlot
           call    PrintCDROM
           mov     si,NumDriveName4
           mov     word [IDEATAPIdevices],0x4d54
+          call    XtDevSlot
           call    PrintCDROM
           mov     si,NumDriveName5
           mov     word [IDEATAPIdevices],0x5354
+          call    XtDevSlot
           call    PrintCDROM
           mov     si,NumDriveName6
           mov     word [IDEATAPIdevices],0x4d51
+          call    XtDevSlot
           call    PrintCDROM
           mov     si,NumDriveName7
           mov     word [IDEATAPIdevices],0x5351
+          call    XtDevSlot
           call    PrintCDROM
           cmp     byte [AtapiCDROM],0
           jz      short CDROMNotFound
@@ -3889,6 +3943,8 @@ NextSkipASCIIInChipsetsList:
 FaindChipset:
           push    si
           mov     [ChipsetForRep],si
+          mov     al,SL_CHIP
+          call    XtBoxAt
           mov     si,MesChipset
           call    ColorStr6x8
           pop     si
@@ -3905,6 +3961,8 @@ ChipsetNotDetect:
           cmp     byte [XT_chip],0
           jz      short OldChipsetDone
           mov     word [ChipsetForRep],XT_chip
+          mov     al,SL_CHIP
+          call    XtBoxAt
           mov     si,MesChipset
           call    ColorStr6x8
           inc     byte [ForBaseFrame]
@@ -4039,6 +4097,8 @@ NotPnPBiosForMotherboardModel:
           jz      short NotPnPBiosForMotherboardDetect
           sub     al,al
           stosb
+          mov     al,SL_BOARD
+          call    XtBoxAt
           mov     si,MesMotherboard
           call    ColorStr6x8
 
@@ -4126,6 +4186,8 @@ NoFoundBiosManuf:
 DetectDosVersion:
 
                                         ;********* Определение версии DOS ******************
+          mov     al,SL_OS
+          call    XtBoxAt
           mov     si,vermesn
           call    ColorStr6x8
           cmp     byte [WinNTPres],1
@@ -4226,22 +4288,12 @@ PrintTM:
           call    ColorStr6x8
 OkPrnDOS:
                                         ;******** Рамка конфигурации системы *****
-          mov     dl,[Ypos6x8]          ; the frame ends below the last line printed
-          sub     dl,9
-          mov     [ForBaseFrame],dl
-          sub     dh,dh
-          shl     dx,3
-          add     dx,82-8               ; Длина рамки
-
-          mov     ax,8
-          mov     bx,10
-          mov     cx,296
-          mov     bp,3+8
-          call    ColorFrame
-          mov     bl,[ForBaseLine]
-          shl     bx,3
-          add     bx,35
-          call    ColorHorLine
+          call    XtCtrls               ; the storage box
+          mov     ax,[BoxEndp]
+          mov     [BoxMark],ax
+          mov     ax,8                  ; notes and ROMs
+          call    XtNotes
+          call    XtBoxAll
 
                                         ;******** Рамка системных сообщений *****
           call    MesagesFrame
@@ -4249,12 +4301,6 @@ OkPrnDOS:
           mov     si,MesESC
           call    ColorStr6x8
 
-          mov     al,[ForBaseFrame]     ; the first free row under the frame
-          add     al,11
-          mov     [XT_row],al
-          mov     ax,8                  ; notes and ROMs
-          call    XtFill
-          call    XtPrint
 
           cmp     byte [CDROMTest],1
           jz      GoToTestCDROM
@@ -4265,7 +4311,7 @@ OkPrnDOS:
                                         ;*************************************************************
                                         ;jmp mm1
           mov     ax,12
-          mov     bx,317
+          mov     bx,357
           mov     cx,350
           mov     dx,12
           mov     bp,3+8
@@ -4277,7 +4323,7 @@ OkPrnDOS:
           call    ColorFrame
 
           mov     si,MesTesting
-          mov     word [si+1],2803h
+          mov     word [si+1],2D03h
           call    ColorStr6x8
           mov     si,MesCpuTest
           call    ColorStr6x8
@@ -4365,19 +4411,19 @@ NotZeroInCPUspeed:
           call    Skale
           push    ax
           mov     ax,8+1
-          mov     bx,421-26+2-8*13
+          mov     bx,421-26+2-8*8
           mov     dx,64-3
           mov     cx,358-3
           sub     bp,bp
           call    Rectangle
           pop     cx
           mov     ax,12+1
-          mov     bx,319
+          mov     bx,359
           mov     dx,9
           mov     bp,1+8
           call    Rectangle
           dec     ax
-          mov     bx,317
+          mov     bx,357
           mov     cx,350
           mov     dx,ax
           mov     bp,3+8
@@ -4398,7 +4444,7 @@ SkipCPUSpeedTest:
           jz      MakeQuickREP
           mov     sp,bp
           mov     si,MesSkipped
-          mov     dword [si],20280216h
+          mov     dword [si],202D0216h
           call    ColorStr6x8
 TestingKeyWait:
           cmp     al,1Bh
@@ -4686,7 +4732,7 @@ HDDTestStart:
           cmp     byte [CDtested],0
           jz      short CDnotTested
 ClearDownScr:
-          call    ClearDownScreen
+          call    XtHigh
           mov     byte [CDtested],0
 CDnotTested:
           call    ClearRightScreen
@@ -4958,7 +5004,9 @@ CompliteFullTestHDD:
                                         ;************************************************
 GoToTestCDROM:
           mov     byte [SkipDriveSelect],0
-          call    ClearDownScreen
+          call    XtLow
+          mov     si,MesESC
+          call    ColorStr6x8
           call    ClearRightScreen
           mov     byte [CDtested],1
           cmp     byte [DetSMARTdrv],1
@@ -5904,6 +5952,7 @@ GetMemoryInfo:
           cmp     byte [ErrConfig],0
           jnz     short ToNewCheckKey
 GoToPrintMemMap:
+          call    XtLowMes
           call    PrintMemMap
           mov     byte [BadDownScr],1
           jmp     NewCheckKey
@@ -5911,6 +5960,7 @@ GetPCIListReport:
           mov     bl,[PCICounter]
           or      bl,[ISAPnPCounter]
           jz      short ToNewCheckKey
+          call    XtLowMes
           call    PCIList
           mov     byte [BadDownScr],1
           jmp     short ToNewCheckKey
@@ -19963,6 +20013,8 @@ PrnClipCut:
 ; The BIOS's maker, without `, Inc.', and its date. Award's name is
 ; `Award Modular BIOS v4.51PG': `Award v4.51PG' fits
 PrnBios:
+          mov     al,SL_BIOS
+          call    XtBoxAt
           mov     si,MesBios
           call    ColorStr6x8
           mov     si,NumBios
@@ -19989,66 +20041,272 @@ PrnBiosEnd:
           mov     si,NumBiosDate1
           jmp     ColorStr6x8
 
-; Clears the rows from XT_row down to the message frame and prints xt.c's lines.
-; Those from row 45 on are the ROMs: 3 pixels lower, in a frame
+; Prints xt.c's lines
 XtPrint:
           pushad
-          movzx   bx,byte [XT_row]
-          shl     bx,3
-          mov     dx,242
-          sub     dx,bx
-          jbe     short XtNoClear
-          mov     ax,8
-          mov     cx,297
-          xor     bp,bp
-          call    Rectangle
-XtNoClear:
           mov     cx,[XT_nlines]
           jcxz    XtPrintDone
           mov     di,XT_line
 XtNextLine:
           mov     si,[di]
-          cmp     byte [si+4],45
-          jb      short XtNotROM
-          mov     word [YPix],3*80
-XtNotROM:
           call    ColorStr6x8
           inc     di
           inc     di
           loop    XtNextLine
-          cmp     word [YPix],0
-          jz      short XtPrintDone
-          mov     word [YPix],0
-          mov     ax,8
-          mov     bx,355                ; from the processor box to the drive box: one line between them
-          mov     cx,358
-          mov     dx,40
-          mov     bp,3+8
-          call    ColorFrame
 XtPrintDone:
           popad
           ret
 
-; The controller the first BIOS drive, the boot drive, is on: see ctrl.h
-PrnStorageCtrl:
+; What is printed next is for the boxes on the left, at slot al
+XtBoxAt:
+          mov     [BoxSlot],al
+          mov     byte [BoxCap],1
+          ret
+
+; ax = XT_SHOW or XT_AGAIN: takes the notes and ROMs for the boxes. The first byte
+; of each is its slot
+XtNotes:
           pushad
-          cmp     byte [NumberDrives],0
-          jz      CtrlDone
-          mov     byte [TestingHDDnumber],0
-          mov     dl,0
-          call    DetectHdd             ; its size, to know it by
-          jc      CtrlDone
-          call    GetRealATAName
+          call    XtFill
+          mov     cx,[XT_nlines]
+          jcxz    XtNotesDone
+          mov     ax,[BoxMark]
+          mov     [BoxEndp],ax
+          mov     di,XT_line
+XtNextNote:
+          mov     si,[di]
+          lodsb
+          call    XtBoxAt
+          call    ColorStr6x8
+          inc     di
+          inc     di
+          loop    XtNextNote
+          mov     byte [BoxCap],0
+XtNotesDone:
+          mov     byte [BoxCap],0
+          popad
+          ret
+
+; Prints the boxes, from the top: XtBoxes has their slots. Where the message window
+; begins nothing more is printed
+XtBoxAll:
+          pushad
+          mov     ax,8
+          mov     bx,10
+          mov     cx,297
+          mov     dx,277
+          xor     bp,bp
+          call    Rectangle
+          mov     dx,10                 ; the line above the next box
+          call    XtBoxLine
+          mov     di,XtBoxes
+XtBoxNext:
+          mov     bx,[di]
+          or      bx,bx
+          jz      short XtBoxEnd
+          add     di,2
+          mov     ax,[BoxLimit]
+          sub     ax,dx
+          sub     ax,8
+          mov     bp,ax                 ; room for text, in pixels
+          push    dx
+          add     dx,6
+          xor     cx,cx                 ; lines printed; ch: there were more
+XtBoxText:
+          mov     al,[bx]
+          inc     bx
+          cmp     al,0FFh
+          jz      short XtBoxTextEnd
+          movzx   si,al
+          add     si,si
+          mov     si,[BoxPtr+si]
+          or      si,si
+          jz      short XtBoxText
+          sub     bp,8
+          jae     short XtBoxFits
+          mov     ch,1
+          jmp     short XtBoxTextEnd
+XtBoxFits:
+          inc     cl
+          push    si
+          mov     ax,dx
+          and     ax,7
+          imul    ax,ax,80
+          mov     [YPix],ax
+          mov     ax,dx
+          shr     ax,3
+          mov     [Ypos6x8],al
+          mov     word [Xpos6x8Space],0
+          mov     si,XtWhite
+          call    ColorStr6x8
+          pop     si
+          call    ColorStr6x8
+          add     dx,8
+          jmp     short XtBoxText
+XtBoxTextEnd:
+          pop     ax
+          or      cl,cl
+          jnz     short XtBoxHasText
+          mov     dx,ax                 ; an empty box is left out
+          jmp     short XtBoxMore
+XtBoxHasText:
+          add     dx,2
+          call    XtBoxLine
+XtBoxMore:
+          or      ch,ch
+          jz      short XtBoxNext
+XtBoxEnd:
+          mov     word [YPix],0
+          mov     cx,dx
+          sub     cx,10
+          mov     ax,8
+          mov     bx,10
+          mov     bp,3+8
+          call    ColorVerLine
+          mov     ax,304
+          call    ColorVerLine
+          popad
+          ret
+
+XtBoxLine:
+          pushad
+          mov     ax,8
+          mov     bx,dx
+          mov     cx,297
+          mov     bp,3+8
+          call    ColorHorLine
+          popad
+          ret
+
+; The CD test and the lists of memory and PCI devices take the lower half of the screen:
+; the message window goes up beside the drive's window, and the boxes end above it
+XtLow:
+          mov     byte [MsgRows],0
+          mov     word [BoxLimit],240
+          jmp     short XtMoved
+XtHigh:
+          mov     byte [MsgRows],6
+          mov     word [BoxLimit],286
+XtMoved:
+          call    ClearDownScreen
+          call    XtBoxAll
+          jmp     MesagesFrame
+
+XtLowMes:
+          call    XtLow
+          mov     si,MesTestComplete
+          call    ColorStr6x8
+          mov     si,MesPressR
+          jmp     ColorStr6x8
+
+; The place of the next ATA or ATAPI device, by its port
+XtDevSlot:
+          push    ax
+          mov     al,[XtDev]
+          inc     byte [XtDev]
+          and     al,7
+          add     al,SL_DRV+8
+          call    XtBoxAt
+          pop     ax
+          ret
+
+; The port of BIOS drive TestingHDDnumber
+XtDrivePort:
+          pushad
+          movzx   bx,byte [TestingHDDnumber]
+          and     bl,7
           mov     dl,81h
+          add     dl,bl
+          add     bx,bx
+          push    bx
           call    XtBootPort
+          pop     bx
+          mov     ax,[XT_port]
+          mov     [XT_dport+bx],ax
+          popad
+          ret
+
+; The controllers and their drives, for the storage box: see ctrl.h
+XtCtrls:
+          pushad
+          mov     byte [BoxCap],0
+          xor     bx,bx                 ; no drive in this place: FFFFh
+XtCtrlPlace:
+          cmp     word [BoxPtr+SL_DRV*2+bx],0
+          jnz     short XtCtrlUsed
+          mov     word [XT_dport+bx],0FFFFh
+          jmp     short XtCtrlNext
+XtCtrlUsed:
+          cmp     bx,16
+          jb      short XtCtrlNext      ; a BIOS drive: XtDrivePort did it
+          xor     ax,ax
+          cmp     byte [MultiTask],0
+          jnz     short XtCtrlPort
+          cmp     byte [WinPres],0
+          jnz     short XtCtrlPort
+          cmp     byte [WinNTPres],0
+          jnz     short XtCtrlPort
+          mov     si,bx                 ; two drives a port
+          sub     si,16
+          shr     si,1
+          and     si,6
+          mov     ax,[IDE0BaseIO+si]
+XtCtrlPort:
+          mov     [XT_dport+bx],ax
+XtCtrlNext:
+          add     bx,2
+          cmp     bx,32
+          jb      short XtCtrlPlace
           mov     al,[AtaDrive]
           mov     [XT_hrow],al
           mov     ax,12
           call    XtFill
-          cmp     byte [XT_ide],0
-          jz      CtrlDone
-          cmp     byte [XT_ide],1
+          movzx   cx,byte [XT_nctl]
+          jcxz    CtrlDone
+CtrlNext:                               ; from the last: the first one's name stays in XT_ide
+          push    cx
+          dec     cx
+          push    cx
+          imul    si,cx,34
+          add     si,XT_ctl
+          mov     di,XT_ide
+          mov     cx,34
+          push    es
+          push    ds
+          pop     es
+          cld
+          rep movsb
+          pop     es
+          call    CtrlName
+          pop     cx
+          mov     al,cl
+          add     al,SL_CTL
+          call    XtBoxAt
+          mov     al,cl
+          add     al,'1'
+          mov     [NumScrIDE],al
+          mov     si,MesScrIDE
+          call    ColorStr6x8
+          mov     si,XT_ide
+          cmp     byte [si],0
           jnz     short CtrlPrn
+          mov     si,MesUnknownIDE
+CtrlPrn:
+          call    ColorStr6x8
+          mov     byte [BoxCap],0
+          pop     cx
+          loop    CtrlNext
+          cmp     word [XT_dport],0FFFFh
+          jnz     short CtrlDone
+          mov     byte [XT_ide],0       ; it isn't the boot drive's
+CtrlDone:
+          popad
+          ret
+
+; XT_ide: a PCI device's number is replaced by its name
+CtrlName:
+          cmp     byte [XT_ide],1
+          jnz     short CtrlNameDone
           mov     al,[XT_ide+1]
           dec     al
           mov     ah,PCIDevLength
@@ -20091,13 +20349,7 @@ CtrlCutNext:
 CtrlCopied:
           mov     byte [di],0
           pop     es
-CtrlPrn:
-          mov     si,MesScrIDE
-          call    ColorStr6x8
-          mov     si,XT_ide
-          call    ColorStr6x8
-CtrlDone:
-          popad
+CtrlNameDone:
           ret
 
 ; dl = a BIOS drive as the drive table has it: XT_port and XT_slave, 0 not on an IDE port
@@ -20150,6 +20402,15 @@ XtDisk:
           mov     ax,1
           call    XtRun
           call    XtPrint
+          mov     ax,15                 ; is the emulator known now, by the drive's name?
+          call    XtNotes
+          cmp     word [XT_nlines],0
+          jz      short XtNotesSame
+          call    XtBoxAll
+          cmp     byte [MsgRows],0
+          jnz     short XtNotesSame
+          call    MesagesFrame
+XtNotesSame:
           popad
           ret
 

@@ -42,7 +42,7 @@ struct xt {
     char text[1200];                /* the screen lines */
     char chip[56];                  /* XT_CHIP: in, chip[0]: 1 a PCI bus; out, the chipset */
     char isa[64], mb[32], ide[34];  /* out, the values for the screen; empty: no line. isa: the whole line */
-    char vga[64];                   /* out, the same: the line of vga.h's tests */
+    char vga[128];                  /* out, the same: the lines of vga.h's tests */
     unsigned long mem[6][70];       /* from the memory graph: 7 sizes between each two of memres, 0 not measured */
     unsigned char hrow;             /* XT_DISK: the first free row in the drive's window */
     unsigned short s_drives;        /* 8 offsets: the names of the ATA drives; see emu.h */
@@ -52,6 +52,10 @@ struct xt {
     unsigned long  m_base, m_total, m_left, m_sum;  /* in: first address; dwords in all, still to do; their sum */
     unsigned char  m_more, m_bad;   /* out: more boxes to draw; a fault was found */
     struct { unsigned short x, y, w, h; unsigned char col; } m_box[2];      /* out: boxes to draw, w 0: none */
+    /* XT_CTRL, the storage box: DR_MAX places, BIOS drives 0-7 and then the ports' devices */
+    unsigned short dport[16];       /* in: the port of each, 0 not known, FFFFh no drive there */
+    unsigned char  nctl, order[24]; /* out: controllers; what to print, controllers as SL_CTL + number, FFh ends it */
+    char ctl[6][34];                /* out: like ide, for each controller */
 };
 #pragma pack(pop)
 #define XT_ISA   0                  /* ISA clock and mainboard cache; needs memmb, l1kb-l3kb, 4 GB limits */
@@ -62,10 +66,19 @@ struct xt {
 #define XT_CLEAR 5                  /* forget the graph points */
 #define XT_CPU   6                  /* which CPU */
 #define XT_RATIO 7                  /* its multiplier, for c_mhz */
-#define XT_SHOW  8                  /* the notes and ROMs for the screen; needs row */
+#define XT_SHOW  8                  /* the notes and ROMs for the boxes: each line's slot, then its text */
+#define XT_AGAIN 15                 /* the same, but only if the emulator is another now */
 #define XT_REP   9                  /* text for the report, a piece at a time; see report() */
 #define XT_READ  10                 /* checks the linear read speed; see read_check() */
-#define XT_CTRL  12                 /* the boot drive's controller; needs port, hrow: see ctrl.h */
+#define XT_CTRL  12                 /* the drives' controllers; needs dport, hrow: see ctrl.h */
+/* The boxes on the left: a slot for each line, see XtBoxAll in speedsys.asm */
+#define SL_BUGS  7
+#define SL_EMU   12
+#define SL_MGR   16
+#define SL_DRV   28
+#define SL_CTL   44
+#define SL_ROM   52                 /* to 59 */
+#define DR_MAX   16
 #define XT_MEM   13                 /* the memory test's window; see memmap.h */
 #define XT_VGA   14                 /* video memory's speed; changes the video mode, see vga.h */
 #define XT_CHIP  11                 /* the chipset of a board from before PCI */

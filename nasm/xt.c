@@ -12,9 +12,9 @@
 #include "xt.h"
 
 #ifndef XTVER
-#define XTVER "4.80"
+#define XTVER "5.00"
 #endif
-#define XTBETA 1                                    /* a beta's number, 0 in a release */
+#define XTBETA 0                                    /* a beta's number, 0 in a release */
 /* QRURL goes before the results in the QR code: the address of the page that
  * reads them, for example "https://host.org/speedsys#". May be empty. */
 #include "qrurl.h"            /* made by build.sh */
@@ -62,13 +62,13 @@ static void o_kbs(u32 kb)                           /* a speed: above 9999 KB/s 
 }
 
 /* ---- screen and report lines ---- */
-static int l_t, l_rep;
+static int l_t, l_rep; static u8 l_slot;    /* the line's place in the boxes */
 static void l_start(int rep) { X->nlines = 0; l_t = 0; X->text[0] = 0; l_rep = rep; }
 #define T(c) X->text[l_t++] = (char)(c)
-/* "label : o_buf" on the next row, 48 characters wide, or as a line of the report */
+/* "label : o_buf" for a box on the screen, or as a line of the report */
 static void line(const char *label)
 {
-    const char *s; int row = X->row + X->nlines;
+    const char *s; int n;
     if (l_rep) {
         if (l_t + o_n + 48 < sizeof X->text) {
             T(13);
@@ -77,11 +77,11 @@ static void line(const char *label)
             for (s = o_buf; *s; s++) T(*s);
             X->text[l_t] = 0;
         }
-    } else if (l_t + o_n + 48 < sizeof X->text && X->nlines < 14 && row < 30) {
+    } else if (l_t + o_n + 48 < sizeof X->text && X->nlines < 14) {
         X->line[X->nlines++] = (u16)(FP_OFF(X) + ((char __near *)X->text - (char __near *)X) + l_t);
-        T(17); T(15); T(22); T(3); T(row); T(18);
-        for (s = label; *s; s++) T(*s);
-        T(23); T(21); T(':'); T(' ');
+        T(l_slot); T(13); T(23); T(3);
+        for (s = label, n = 0; n < 13; n++) T(*s ? *s++ : ' ');
+        T(':'); T(' '); T(31);
         for (s = o_buf; *s; s++) T(*s);
         T(0);
     }
@@ -308,11 +308,14 @@ static void o_mb_cache(void)
 }
 static void mb_line(void) { if (m_ok) { o_mb_cache(); line("MB Cache"); } }
 static void emu_line(void);
+static void emu_id(void); static u8 emu_no;
 static void slow_lines(void);
 static void note_lines(void)
 {
-    emu_line();
+    l_slot = SL_EMU; emu_line();
+    l_slot = SL_BUGS;
     if (X->c_bugs) { o_s(X->c_bugs & 1 ? "FDIV, F00F" : "F00F"); line("CPU bugs"); }
+    l_slot = SL_MGR;
     if (c_v86) { o_s("V86 mode, may slow the tests"); line("Memory manager"); }
 }
 static void ctrl_line(void);
@@ -387,8 +390,10 @@ static void ata_lines(void)
     hd_line(row++, "ATA 16-bit data");
     if (D.data) { if (D.w32 > 0) o_kbs(3906250UL / D.d32); else o_s("NA"); hd_line(row, "ATA 32-bit data"); }
 }
-/* The screen besides the box at the top: notes below it, the ROMs, and the drive just tested */
-static void lines(void) { l_start(0); note_lines(); rom_lines(); }
+/* The boxes' lines from here: the notes and the ROMs */
+static u8 emu_was;
+static void lines(void) { l_start(0); note_lines(); rom_lines(); emu_was = emu_no; }
+static void lines_again(void) { emu_id(); if (emu_was != emu_no) lines(); else l_start(0); }
 
 /* The report's part about these tests, in pieces: nlines is which one, and
  * then the next. Empty text: that was all. Piece 0 the machine,
@@ -471,7 +476,8 @@ void __far __loadds __cdecl xt_main(struct xt __far *p)
     switch (p->op) {
     case XT_ISA:  isa_clock(); bus_clocks(); mb_cache(); rom_scan(); vlb_id(); box_text(); break;
     case XT_SHOW: lines(); break;
-    case XT_DISK: ata_tests(); disk_tests(); D.port = X->port; D.slave = X->slave; d_all[X->drive & 7] = D; lines(); ata_lines(); break;
+    case XT_AGAIN: lines_again(); break;
+    case XT_DISK: ata_tests(); disk_tests(); D.port = X->port; D.slave = X->slave; d_all[X->drive & 7] = D; l_start(0); ata_lines(); break;
     case XT_REP:  report(); break;
     case XT_READ: read_check(); break;
     case XT_QR:    qr_show(); break;
@@ -480,7 +486,7 @@ void __far __loadds __cdecl xt_main(struct xt __far *p)
     case XT_CLEAR: g_clear(); break;
     case XT_CPU:   cpu_id(); break;
     case XT_CHIP:  chip_id(); break;
-    case XT_CTRL:  ctrl_id(); break;
+    case XT_CTRL:  ctrl_all(); break;
     case XT_MEM:   mem_map(); break;
     case XT_VGA:   vga_tests(); vga_text(); take(X->vga, sizeof X->vga); break;
     case XT_RATIO: cpu_ratio(); break;

@@ -6,12 +6,60 @@
  * Only bytes the ROM says it has are read; the BIOS read them all when the
  * machine started. */
 #define ROM_MAX 12
-#define ROM_ROW 45          /* on the screen: between the processor's bar and the drive's */
-#define ROM_ROWS 3          /* a the frame around them takes the fourth */
+#define ROM_NAME 21
 static struct { u8 at, len; u16 ns; } o_rom[ROM_MAX];           /* 2 KB from C0000h; 512 bytes; 0 not measured */
 static int rom_n;
 static u16 rom_sys;         /* the system BIOS: ns, 0 not measured */
+static char rom_nm[ROM_MAX][ROM_NAME];      /* whose it is, empty if it doesn't say */
 
+/* The name in an option ROM: the product a Plug and Play header gives, or the first of these
+ * found in its text, or the text around the word BIOS. Only memory is read */
+static void rom_take(char *to, const char __far *p, const char __far *end)
+{
+    int n = 0, w = 0;
+    while (p < end && *p == ' ') p++;
+    while (p < end && n < ROM_NAME - 1 && *p >= ' ' && *p < 127 && *p != ',' && *p != '(' && *p != '$') {
+        if (*p == ' ') { if (n && to[n - 1] == ' ') break; w = n; }     /* a gap ends it */
+        to[n++] = *p++;
+    }
+    if (n == ROM_NAME - 1 && p < end && *p > ' ' && *p < 127 && *p != ',' && w > 9) n = w;     /* whole words */
+    while (n && (to[n - 1] == ' ' || to[n - 1] == '-')) n--;
+    to[n] = 0;
+}
+static void rom_name(int i)
+{
+    static const char *const known[] = {"XTIDE Universal BIOS", "Adaptec", "BusLogic", "Promise", "Tekram", "Mylex", "Symbios", "NCR",
+        "QLogic", "DTC", "Future Domain", "UltraStor", "Western Digital", "HighPoint", "Silicon Image", "CMD Tech", "SIIG",
+        "Trantor", "Always", "Ontrack", "3Com", "Realtek", "Novell", "Intel Corp", "BusTek", "BIOS"};
+    #define KNOWN (sizeof known / sizeof *known)
+    static u8 first[256];
+    char __far *rom = MK_FP(0xC000 + o_rom[i].at * 0x80, 0), __far *p; const char __far *end, __far *at = 0;
+    char *to = rom_nm[i]; u16 len = o_rom[i].len >= 127 ? 0xFE00 : o_rom[i].len * 512U, n, o; int k, best = KNOWN; const char *s;
+    end = rom + len; to[0] = 0;
+    n = *(u16 __far *)(rom + 0x1A);
+    if (n > 0x1B && n < len - 32 && *(u32 __far *)(rom + n) == 0x506E5024UL) {      /* "$PnP" */
+        o = *(u16 __far *)(rom + n + 0x10);
+        if (o && o < len) rom_take(to, rom + o, end);
+        if (strlen(to) > 3) return;
+    }
+    for (k = 0; k < KNOWN; k++) first[(u8)known[k][0]] = 1;
+    for (n = 3; n < len - 24; n++) {
+        if (!first[(u8)rom[n]]) continue;
+        for (k = 0; k < best; k++) {
+            for (s = known[k], p = rom + n; *s && *s == *p; s++, p++) ;
+            if (!*s) { best = k; at = rom + n; break; }
+        }
+        if (!best) break;
+    }
+    if (!at) return;
+    if (best == KNOWN - 1) {                        /* what is before it, in whole words */
+        for (k = 0, p = (char __far *)at; k < 14 && p > rom + 3 && p[-1] >= ' ' && p[-1] < 127; k++) { p--; if (p[0] != ' ' && p[-1] == ' ') at = p; }
+        if (k < 14 && *p > '"' && p[1] != ' ') at = p;
+    }
+    rom_take(to, at, end);
+}
+
+#ifndef ROMTEST
 void __far __cdecl a_rom(u16 seg, u16 n, int mode);
 /* 0.1 ns a read, the fastest of two tries. mode 0 dwords, 1 bytes */
 static u32 rom_time(u16 seg, u16 n, int mode)
@@ -41,6 +89,7 @@ static void rom_scan(void)
         p = MK_FP(0xC000 + a * 0x80, 0);
         if (*(u16 __far *)p != 0xAA55 || !p[2] || a * 4 + p[2] > 384) { a++; continue; }
         o_rom[rom_n].at = (u8)a; o_rom[rom_n].len = p[2]; o_rom[rom_n].ns = 0;
+        if (a >= 16 || rom_n) rom_name(rom_n);
         if (!v86) o_rom[rom_n].ns = rom_ns(FP_SEG(p), p[2] > 128 ? 1024 : p[2] * 8);
         a += (o_rom[rom_n].len + 3) / 4; rom_n++;
     }
@@ -50,6 +99,7 @@ static void rom_scan(void)
 /* Number i of the list, into o_buf; its name. The VGA BIOS if there is one, the
  * mainboard's BIOS, then the others by address. The first ROM, if below C8000h,
  * is the VGA's: that is where a BIOS looks for it */
+static int rom_no;          /* rom_item's: its place in o_rom */
 static const char *rom_item(int i)
 {
     static const char hex[] = "0123456789ABCDEF"; const char *s; int k; u16 seg, len, ns;
@@ -63,35 +113,39 @@ static const char *rom_item(int i)
     for (k = 12; k >= 0; k -= 4) o_c(hex[seg >> k & 15]);
     o_c(','); if (len & 1) o_f(len * 5UL, 1); else o_u(len / 2); o_s("KB");
     if (ns) { o_c(','); o_u(ns); o_s("ns"); }
+    rom_no = i;
     return s;
 }
 static void o_clear(void) { o_n = 0; o_buf[0] = 0; }
 /* The report: one a line */
-static void rom_report(void) { int i; for (i = 0; i <= rom_n; i++) line(rom_item(i)); }
-/* The screen: two columns, down the first and then the second. If there
- * are more than six, the last place says so. A row has room for 59 characters */
-static void rom_lines(void)
+static void rom_report(void)
 {
-    int n = rom_n + 1, rows = ROM_ROWS, r, c, i, k, w[2]; const char *s;
-    for (c = 0; c < 2; c++)
-        for (w[c] = 0, i = c * rows; i < n && i < (c + 1) * rows && !(i == rows * 2 - 1 && n > rows * 2); i++) {
-            k = strlen(rom_item(i)); o_clear(); if (k > w[c]) w[c] = k;
-        }
-    for (r = 0; r < rows && r < n; r++) {
-        if (l_t + 80 >= sizeof X->text || X->nlines >= 14) return;
-        X->line[X->nlines++] = (u16)(FP_OFF(X) + ((char __near *)X->text - (char __near *)X) + l_t);
-        T(17); T(15); T(22); T(3); T(ROM_ROW + r); T(18);
-        for (c = 0; c < 2 && (i = c * rows + r) < n; c++) {
-            if (c) { T(23); T(32); }
-            if (i == rows * 2 - 1 && n > rows * 2) { o_u(n - i); o_s(" more, see the report"); }
-            else {
-                s = rom_item(i);
-                for (k = 0; k < w[c]; k++) T(*s ? *s++ : ' ');
-                T(':'); T(' ');
-            }
-            for (s = o_buf; *s; s++) T(*s);
-            o_clear();
-        }
-        T(0);
+    int i; const char *s;
+    for (i = 0; i <= rom_n; i++) {
+        s = rom_item(i);
+        if (*s != 'V' && *s != 'S' && rom_nm[rom_no][0]) { o_s(", "); o_s(rom_nm[rom_no]); }
+        line(s);
     }
 }
+/* The screen's box: the VGA's, the others, the system's; 47 characters a line */
+static void rom_put(int slot, int i, int no)
+{
+    const char *s = rom_item(i);
+    if (l_t + 80 >= sizeof X->text || X->nlines >= 14) { o_clear(); return; }
+    X->line[X->nlines++] = (u16)(FP_OFF(X) + ((char __near *)X->text - (char __near *)X) + l_t);
+    if (no && rom_nm[rom_no][0] && strlen(rom_nm[rom_no]) + o_n < 37) { o_c(' '); o_s(rom_nm[rom_no]); }
+    T(slot); T(13); T(23); T(3);
+    if (no) { for (s = "Opt ROM"; *s; s++) T(*s); T('0' + no); } else while (*s) T(*s++);
+    T(':'); T(' ');
+    for (s = o_buf; *s; s++) T(*s);
+    T(0);
+    o_clear();
+}
+static void rom_lines(void)
+{
+    int i, slot = SL_ROM, no = 0, vga = rom_n && o_rom[0].at < 16;
+    if (vga) rom_put(slot++, 0, 0);
+    for (i = vga + 1; i <= rom_n && slot < SL_ROM + 7; i++) rom_put(slot++, i, ++no);
+    rom_put(slot, vga, 0);
+}
+#endif
