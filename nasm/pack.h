@@ -250,7 +250,8 @@ static int p_all(int pts, int names, int fine)
     b_num(v);
     b_put(X->flags, 2);
     t_off(X->s_vendor, 20); t_off(X->s_model, 40); t_end();
-    b_num(s_num(X->s_mhz));
+    v = s_num(X->s_mhz);                            /* an Athlon XP's name has its rating instead */
+    b_num(v ? v : (X->c_mhz + 50) / 100);
     b_put(X->flags >> 3, 1);
     if (X->flags & 8) { b_put(c_sig, 28); b_put(X->feature, 32); }
     b_put(X->c_dirok, 1); if (X->c_dirok) { b_put(X->c_dir0, 8); b_put(X->c_dir1, 8); }
