@@ -41,7 +41,7 @@ change, how to build it, and what was tested on which machines.
 - Verify and linear read speeds that mean nothing are shown as "Invalid"
 - The drive index uses the linear read speed, not verify. **Scores are lower than in
   older versions and don't compare with them**
-- An index of 10,000 or more is no longer cut off
+- Drive index > 10,000 is no longer cut off
 - Some drives' PIO mode was shown one too high
 - More drives are matched to their IDE port, and so get a name and ATA times
 
