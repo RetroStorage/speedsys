@@ -1,0 +1,6 @@
+format dos
+option quiet, map=speedsys.map
+order clname PCIDATA clname STACK clname DATA clname BSS clname CODE clname FAR_DATA clname ENDPRG
+name speedsys.exe
+file speedsys.obj, pcidev.obj, avvlib.obj, xt.obj, xta.obj, vlb.obj
+library clibm

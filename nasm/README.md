@@ -7,13 +7,29 @@ not apply to this version. The files in `src/` are unchanged.
 
 ## Building
 
-Needs NASM 2.16 (`$NASM`, default `C:\Program Files\NASM`), Open Watcom
-(`C:\WATCOM`), and bash with Perl (Git Bash will do).
+Needs NASM 2.16 and Open Watcom 2.0.
+
+**In DOS or a Windows command prompt**, with Open Watcom's `wmake`:
+
+    SET WATCOM=C:\WATCOM
+    SET PATH=C:\WATCOM\BINW;C:\NASM;%PATH%
+    CD NASM
+    WMAKE
+
+In Windows it is `BINNT` in place of `BINW`. NASM for DOS needs `CWSDPMI.EXE` in the
+`PATH`. `WMAKE NASM=C:\TOOLS\NASM.EXE` names a NASM that isn't in the `PATH`, and
+`WMAKE CLEAN` deletes what was made. For another `QRURL` (see below), use
+`SET QRURL=...`, then `WMAKE CLEAN` and `WMAKE`.
+
+**In bash with Perl** (Git Bash will do). It expects `C:\WATCOM` and
+`C:\Program Files\NASM`, or `$NASM`:
 
     bash nasm/build.sh
     QRURL='https://example.org/#' bash nasm/build.sh
 
-This makes `nasm/speedsys.exe`. The published program is the copy in [../bin](../bin).
+After a change to `tokens.txt` use this one: only it also updates the web script.
+
+Either way makes `nasm/speedsys.exe`. The published program is the copy in [../bin](../bin).
 
 The results are put behind `QRURL` in the QR code, normally `https://dbcc.net/#`.
 End it in `#` so that the results stay in the browser: servers and proxies often
@@ -38,6 +54,8 @@ only the results.
 | `pack.h`, `qr.h` | The results packed for the QR code, and the QR encoder |
 | `tokens.txt` | Names that are sent as a number. **Only add lines at the end**: the line is the number |
 | `../tools/tokens.pl` | Puts `tokens.txt` into the program and the web script; `build.sh` runs it |
+| `makefile`, `speedsys.lnk` | The build for DOS: what `wmake` does, and the linker's options |
+| `../tools/mkparts.c` | Makes the generated files for the makefile, without Perl |
 | `../web/speedsys-code.js` | Reads the packed results, for the web page |
 | `xt.h`, `xtdata.inc` | The data block both sides share. Change them together |
 
