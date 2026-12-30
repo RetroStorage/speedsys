@@ -82,6 +82,10 @@ XT_order  times 24 db 0
 XT_ctl    times 6*34 db 0
 XT_aport  times 4 dw 0
 XT_asize  times 8 dd 0
+XT_vkb    dd 0
+XT_vkbs   dd 0
+XT_oem    dw VESAOEMString
+XT_boxes  dw BoxPtr
 XT_match  db 0
 XT_empty  db 0
 XT_end:

@@ -1043,6 +1043,7 @@ CounterHDDFastTest dd 0
 HDDKolichProxodov  dd 0
 Seek1_3            dw 0
 SeekProblem        db 0
+AtaStill           times 8 db 0         ; 1: the drive on this place says it doesn't spin
 SkipVerify         db 0
 
 SeekMashtab        db 13,19,17,7+8,22,95
@@ -3753,6 +3754,7 @@ PCIVideoWasPrint:
 NotVesaSupport:
           movzx   eax,word [VideoMEM]
           shl     eax,6
+          mov     [XT_vkb],eax
           mov     cx,6
           mov     di,TotalVESAMem
           mov     byte [di+8],'K'
@@ -3766,6 +3768,9 @@ VESAMemInKB:
           mov     ax,[NvidiaMem]
           or      ax,ax
           jz      short NotNvidiaCardForVideoMem
+          movzx   ecx,ax
+          shl     ecx,10
+          mov     [XT_vkb],ecx
           mov     cx,3
           mov     di,TotalVideoMem
           call    BinToAscDec
@@ -3795,6 +3800,7 @@ VESAMemPresent:
           xor     edx,edx
           mov     eax,195700674
           div     ecx
+          mov     [XT_vkbs],eax
 
           mov     di,NumVideoSpeedVGA
           mov     cx,6
@@ -12921,6 +12927,34 @@ NoErrorInNextTrackHdd:
           ret
 ; ENDP ZeroResIfError
 
+; CF set: the drive to be tested says that it doesn't spin
+DriveStill:
+          push    ax
+          push    bx
+          push    si
+          mov     al,[TestingHDDnumber]
+          inc     al
+          or      al,80h
+          xor     bx,bx
+DriveStillNext:
+          mov     si,bx
+          add     si,si
+          mov     si,[XtDrives+si]
+          cmp     [si+41],al
+          jz      short DriveStillFound
+          inc     bx
+          cmp     bl,8
+          jb      short DriveStillNext
+          jmp     short DriveStillDone  ; the carry is clear
+DriveStillFound:
+          cmp     byte [AtaStill+bx],1
+          cmc                           ; 1: no borrow, so set; 0: clear
+DriveStillDone:
+          pop     si
+          pop     bx
+          pop     ax
+          ret
+
 HardDriveTest:
           mov     dword [AverageRNDAccess],0
           mov     al,[DefaultDrive]
@@ -12987,7 +13021,10 @@ Int13ExtNotSupportForThisDrive:
           mov     byte [LineCorrect4],8
           mov     byte [LineCorrect5],11
           mov     byte [LineCorrect1],7
-          cmp     ax,60
+          mov     byte [SeekProblem],0  ; the drive tested before may have had it
+          call    DriveStill            ; no seek tests if the drive says it has nothing to move,
+          jc      short HardSeekProblem
+          cmp     ax,60                 ; or if it is too fast for that
           jb      short HardSeekProblem
           cmp     byte [Int13ExtSup],1
           jnz     short NoHardSeekProblem
@@ -13244,6 +13281,8 @@ NextSeekForTrackToTrackSeek:
           div     ebx                   ;конст. MashtabHddSeekTT
 
           add     [TotallTTSpeed],eax
+          mov     byte [XT_ptser],3
+          call    XtPoint
 
           mov     eax,[HDDKolichProxodov]
           inc     eax
@@ -15037,6 +15076,9 @@ AtaSizeKnown:
           and     bx,7
           shl     bx,2
           mov     [XT_asize+bx],eax
+          shr     bx,2
+          cmp     word [es:217*2],1     ; the medium's speed: 1 it doesn't turn
+          sete    [AtaStill+bx]
           clc
           jmp     ATAdriveIsFound
 

@@ -77,6 +77,7 @@ static void ctrl_all(void)
             if (n == 6) continue;
             key[n++] = k;
             for (j = 0; j < sizeof X->ide; j++) X->ctl[g][j] = X->ide[j];
+            cg_kind[g] = ct_kind; cg_no[g] = ct_no;
             if (!g) { kind = ct_kind; no = ct_no; }
         }
         in[i] = (u8)g;
@@ -88,6 +89,7 @@ static void ctrl_all(void)
         for (i = 0; i < DR_MAX; i++) if (in[i] == g) X->order[j++] = (u8)(SL_DRV + i);
     }
     X->order[j] = 0xFF;
+    for (i = 0; i < DR_MAX; i++) cg_in[i] = in[i];
 }
 static void ctrl_line(void)
 {

@@ -24,7 +24,7 @@ static void o_c(int c) { o_b[o_l++] = (char)c; o_b[o_l] = 0; }
 static void o_s(const char *s) { while (*s) o_c(*s++); }
 static void take(char *to, int n) { strncpy(to, o_b, n); o_clear(); }
 static void line(const char *s) { (void)s; o_clear(); }
-static u8 ct_kind, ct_no; static u32 r_isa; static int c_fam = 6, c_mod, c_vend, vl_id; static const char *vl_name[2];
+static u8 ct_kind, ct_no, cg_kind[6], cg_no[6], cg_in[16]; static u32 r_isa; static int c_fam = 6, c_mod, c_vend, vl_id; static const char *vl_name[2];
 #define V_INTEL 1
 static int micro_channel(void) { return 0; }
 static void pit2(void) {} static void pit3(void) {}

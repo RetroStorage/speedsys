@@ -254,8 +254,38 @@
      * From the program, or for codes it made before it looked for one, worked out here */
     const emu = body.length * 8 - b.p >= 5 ? b.get(5) : 0;
     r.emulator = emu && emu !== 31 ? { name: EMU[emu] || 'unknown (' + emu + ')', certain: true } : emulator(r) || (emu ? { name: null, certain: false } : null);
+    /* What codes before 2026-12-30's last build do not have: null there, as when not known */
+    r.videoMemory = r.videoPci = r.videoName = r.controllers = null;
+    for (const o of r.optionRoms) o.name = '';
+    if (body.length * 8 - b.p >= 1 && b.get(1)) more(b, r);
     if (body.length * 8 - b.p > 7) throw new Error('The code is longer than its contents');
     return r;
+  }
+  /* The rest of what the screen has. videoPci: the video card's place in r.pci; if there is none, videoName is what
+   * its BIOS says. controllers: all of them, each like storage and storagePci above, with their drives: bios the
+   * number of a BIOS drive, or port 'P:M' and so on for one the BIOS does not have; text is what the screen's line has
+   * after the label, empty for the tested drive: that is r.disk */
+  function more(b, r) {
+    const kb = b.opt(), kbs = b.opt(), pci = place => { if (place >= r.pci.length) throw new Error('The code is damaged: a device is not in the PCI list'); return place; };
+    if (kb || kbs) r.videoMemory = { kb, kbs };
+    const card = b.num();
+    if (card) r.videoPci = pci(card - 1); else r.videoName = b.text() || null;
+    for (const o of r.optionRoms) o.name = b.text();
+    const tested = b.get(3);
+    r.controllers = Array.from({ length: b.get(3) }, () => {
+      const kind = b.get(2), c = { pci: null, name: null, drives: [] };
+      if (kind === 1) c.pci = pci(b.num());
+      if (kind === 2) c.name = r.vlbIde;
+      if (kind === 3) c.name = b.get(1) ? 'VLB IDE' : 'Legacy IDE';
+      while (b.get(1)) {
+        const at = b.get(4), port = at > 7 ? 'PSTQ'[at - 8 >> 1] + ':' + 'MS'[at & 1] : null;
+        c.drives.push({ bios: at > 7 ? null : at, port, kind: at > 7 ? ['ATAdevice', 'CD-ROM', 'ATAPI', 'unknown'][b.get(2)] : 'Hard drive',
+          tested: !!r.disk && at === tested, text: b.text() });
+      }
+      return c;
+    });
+    const n = b.num(), graph = n ? b.curve(n, 100).points : null;    /* ms, from the start of the drive to its end */
+    if (r.disk) r.disk.trackToTrackGraph = graph;
   }
   /* As nasm/emu.h does it, from what every code has. The reasons are there */
   function emulator(r) {

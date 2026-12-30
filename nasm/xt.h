@@ -22,7 +22,7 @@ struct xt {
     unsigned char  pcin, pcilen;    /* devices, bytes for each */
     unsigned short spdseg;          /* 8 x 256 bytes of SPD data, 0: none */
     /* a graph point */
-    unsigned char  pt_ser;          /* 0 read, 1 verify, 2 write */
+    unsigned char  pt_ser;          /* 0 read, 1 verify, 2 write, 3 track to track */
     unsigned long  pt_i, pt_n, pt_v;        /* number, of how many, KB/s */
     /* the CPU: in */
     unsigned char  c_class;         /* 3 or 4; bit 7 CPUID, 6 FPU */
@@ -59,6 +59,8 @@ struct xt {
     /* XT_MATCH; ext is 0 if the INT 13h extensions are not to be used */
     unsigned short aport[4];        /* in: the four IDE ports, 0 none */
     unsigned long  asize[8];        /* in: sectors of the ATA drives on them */
+    unsigned long  v_kb, v_kbs;     /* video memory, KB, and its speed as the box has it, KB/s; 0 not known */
+    unsigned short s_oem, boxes;    /* the video BIOS's name; BoxPtr, the boxes' lines by slot */
     unsigned char  match;           /* out: which of the eight is BIOS drive `drive', FFh not known */
 };
 #pragma pack(pop)

@@ -5,7 +5,7 @@
 #define PK_BINS 200
 static u8 pk[1100]; static u16 pk_n;                /* the bits, and how many */
 static char pk_text[1660];
-static u32 g_sum[3][PK_BINS]; static u8 g_cnt[3][PK_BINS]; static u16 g_n[3];
+static u32 g_sum[4][PK_BINS]; static u8 g_cnt[4][PK_BINS]; static u16 g_n[4];
 
 static void b_put(u32 v, int n)
 {
@@ -99,7 +99,7 @@ static u16 lg(u32 v)
 static u32 cv_lo, cv_hi;
 static void range(const u32 *v, int n) { while (n--) { if (*v < cv_lo) cv_lo = *v; if (*v > cv_hi) cv_hi = *v; v++; } }
 #include "points.h"
-static u32 vg_kb[3][3];                             /* see vga.h */
+static u32 vg_kb[4][3];                             /* see vga.h */
 /* At most 200 points, on a log scale from cv_lo to cv_hi */
 static void points(const u32 *v, int n)
 {
@@ -112,11 +112,11 @@ static void curve(const u32 *v, int n)
     cv_lo = 0xFFFFFFFFUL; cv_hi = 0; range(v, n);
     b_num(cv_lo); b_num(cv_hi); points(v, n);
 }
-static void g_clear(void) { int s, i; D.ata = D.disk = 0; for (s = 0; s < 3; s++) { g_n[s] = 0; for (i = 0; i < PK_BINS; i++) { g_sum[s][i] = 0; g_cnt[s][i] = 0; } } }
+static void g_clear(void) { int s, i; D.ata = D.disk = 0; for (s = 0; s < 4; s++) { g_n[s] = 0; for (i = 0; i < PK_BINS; i++) { g_sum[s][i] = 0; g_cnt[s][i] = 0; } } }
 static void g_point(void)
 {
     u32 i = X->pt_i, n = X->pt_n; u16 b, s = X->pt_ser;
-    if (s > 2 || !n || i >= n || i > 0xFFFFFF) return;
+    if (s > 3 || !n || i >= n || i > 0xFFFFFF) return;
     b = (u16)(n > PK_BINS ? i * PK_BINS / n : i);
     if (g_cnt[s][b] < 255) { g_sum[s][b] += X->pt_v; g_cnt[s][b]++; }
     if (b >= g_n[s]) g_n[s] = b + 1;
@@ -227,6 +227,7 @@ static void p_spd(int names)
 /* The boot drive's controller, from ctrl.h: 0 none, 1 PCI, its number in the list from 0,
  * 2 the VL-bus chip above, 3 "Legacy IDE", or with a 1 after it "VLB IDE" */
 static u8 ct_kind, ct_no;
+static u8 cg_kind[6], cg_no[6], cg_in[DR_MAX];      /* the same of every controller; which one each drive is on, FFh none */
 static void p_ctrl(void)
 {
     b_put(ct_kind, 2);
@@ -235,12 +236,48 @@ static void p_ctrl(void)
 }
 /* The emulator: its number in emu.h, 0 none seen, 31 possible */
 static void p_emu(void) { emu_id(); b_put(emu_no, 5); }
+/* A drive's line in the storage box, without its label: "Hard drive 0 : " or "P:M ATAdevice: " */
+static void p_drive(int at, int names)
+{
+    const char __far *s = MK_FP(FP_SEG(X), ((u16 __far *)MK_FP(FP_SEG(X), X->boxes))[SL_DRV + at]), __far *p;
+    while (*s && *s++ != ':') ;
+    if (at > 7) {
+        while (*s && *s != ' ') s++;
+        while (*s == ' ') s++;
+        b_put(*s == 'C' ? 1 : *s && s[1] && s[2] && s[3] == 'P' ? 2 : 0, 2);    /* CD-ROM, ATAPI, ATAdevice */
+        while (*s && *s++ != ':') ;
+    }
+    if (names && (at > 7 || at != (X->drive & 7) || !*(u8 __far *)MK_FP(FP_SEG(X), X->hdres + 28))) {
+        for (p = s; *p && *p != 23; p++) ;          /* the size, a jump to a column, the model */
+        t_add(s, (int)(p - s)); t_add(p, 46);
+    }
+    t_end();                                        /* the tested drive's is above */
+}
+/* What was on the screen only: the video memory, the video card, the option ROMs' names, every
+ * controller with its drives, the track-to-track graph */
+static void p_more(int pts, int names)
+{
+    u8 __far *p = MK_FP(X->pciseg, 0); int i, g, n = X->pciseg ? X->pcin : 0;
+    b_put(1, 1);
+    b_num(X->v_kb); b_num(X->v_kbs);
+    for (i = 0; i < n && p[5] != 3; i++) p += X->pcilen;
+    b_num(i < n ? i + 1 : 0);
+    if (i >= n) { t_off(X->s_oem, 32); t_end(); }
+    for (i = 0; i < rom_n; i++) { if (names) t_add(rom_nm[i], ROM_NAME); t_end(); }
+    b_put(X->drive & 7, 3); b_put(X->nctl, 3);
+    for (g = 0; g < X->nctl; g++) {
+        ct_kind = cg_kind[g]; ct_no = cg_no[g]; p_ctrl();
+        for (i = 0; i < DR_MAX; i++) if (cg_in[i] == g) { b_put(1, 1); b_put(i, 4); p_drive(i, names); }
+        b_put(0, 1);
+    }
+    g_out(3, pts);
+}
 /* Everything, with at most pts points a drive graph, and 11, 41 or 81 points a
  * memory curve (fine 0, 1, 2); the length of pk_text */
 static int p_all(int pts, int names, int fine)
 {
     static const char set[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-$*.:";
-    const char *s; u32 c, v = 0; u16 w; int i, n, t = 0;
+    const char *s; u32 c, v = 0; u16 w; int i, n, g, t = 0;
     pk_n = 0; t_n = t_sp = 0; if (!fine_ok()) fine = 0;
     b_put(PK_FORMAT, 4);
     for (s = XTVER; *s; s++) if (*s >= '0' && *s <= '9') v = v * 10 + *s - '0';
@@ -273,6 +310,7 @@ static int p_all(int pts, int names, int fine)
     b_num(rom_sys);
     p_ctrl();
     p_emu();
+    g = ct_kind; i = ct_no; p_more(pts / 2, names); ct_kind = (u8)g; ct_no = (u8)i;
     while (pk_n & 7) b_put(0, 1);
     c = crc32(pk, pk_n >> 3); b_put(c, 32);
     /* two bytes make three characters, the first counts least; a byte left over makes two */

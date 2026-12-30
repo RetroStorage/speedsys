@@ -9,7 +9,9 @@ change, how to build it, and what was tested on which machines.
 
 - The left side is five boxes: processor, mainboard, video, storage, ROMs. What doesn't fit
   above the message window is only in the report
-- Each drive is listed under its controller
+- Each drive is listed under its controller, which is found by the BIOS's answer or the drive's size
+- Video memory over 9999 KB is in MB, and its speed over 9999 KB/s in MB/s
+- An option ROM that is much slower than the fastest has its time in orange
 - Option ROMs are named, if they say what they are
 - The message window is above the benchmark bars
 - The memory bandwidth is only in the report
@@ -56,6 +58,8 @@ change, how to build it, and what was tested on which machines.
 
 - ATA timing: register access, command time, 16-bit and 32-bit data
 - PIO mode estimated from the measured timing; anything slower than PIO 0 counts as PIO 0
+- No seek tests for a drive that says it doesn't spin. Before, only a very fast answer to a seek
+  gave it away. A flash drive tested first no longer turns them off for the next drive
 - New read tests: 1, 8 and 63 sectors at a time, and random 4 KB
 - Changed the quick test to do a fixed number of samples so that quick tests on large
   storage devices are not slow tests

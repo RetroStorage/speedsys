@@ -261,6 +261,9 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
 - **More drives are recognized.** Speedsys found out which IDE port a BIOS drive
   is on by looking at the drive's registers after a read. After a DMA read that
   can fail. Then the BIOS is asked, or the sizes are compared (`match.h`).
+- **No seek tests on flash.** They are left out if IDENTIFY word 217 is 1, "doesn't rotate", or, as in
+  4.79, if a seek is over almost at once: many older cards leave that word at 0, and SCSI drives aren't
+  asked. 4.79 then left them out for every drive tested after that one, too.
 
 ## The QR code
 
@@ -337,6 +340,13 @@ video speeds, and the memory curves' extra sizes were at the end. `speedsys-code
 | VL-bus IDE controller: its number in `vlb.h`, 0 none. Then ns for one byte of the system BIOS | 5 bits; num |
 | Controller of the boot drive: 0 none or not known; 1 PCI, then its place in the list above, from 0; 2 the VL-bus one above; 3, then 0 `Legacy IDE`, 1 `VLB IDE` | 2 bits; num or 1 bit |
 | Emulator: its number in `emu.h`, 0 no sign of one, 31 possible | 5 bits |
+| **From here on not in codes before 2026-12-30's last build**, which only have zeros left: 1 | 1 bit |
+| Video memory in KB; its speed in KB/s | num each |
+| Video card: its place in the PCI list, from 1; if 0, the name in its VESA BIOS follows | num; text |
+| Name of each option ROM above, may be empty | text each |
+| Number of the BIOS drive tested | 3 bits |
+| Storage controllers: how many; for each what it is, as for the boot drive's above; for each of its drives a 1, its place (0 to 7 a BIOS drive, 8 to 15 the ports' P:M, P:S, S:M ... Q:S), from place 8 up 0 `ATAdevice`, 1 `CD-ROM`, 2 `ATAPI`, and what its line on the screen has after the label (nothing for the tested drive); then a 0 | 3 bits; as above; 1, 4, 2 bits, text; 1 bit |
+| Track-to-track seek graph: points; if not 0, time in 0.01 ms | num; curve |
 
 ## Processor detection: what was tested
 
