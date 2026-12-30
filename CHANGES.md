@@ -39,8 +39,7 @@ change, how to build it, and what was tested on which machines.
 - New read tests: 1, 8 and 63 sectors at a time, and random 4 KB
 - The quick test takes about as long on a large drive as on a small one
 - Verify and linear read speeds that mean nothing are shown as "Invalid"
-- The drive index uses the linear read speed, not verify. **Scores are lower than in
-  older versions and don't compare with them**
+- Drive index uses the linear read speed instead of verify so scores are lower than before
 - Drive index > 10,000 is no longer cut off
 - Some drives' PIO mode was shown one too high
 - More drives are matched to their IDE port, and so get a name and ATA times
