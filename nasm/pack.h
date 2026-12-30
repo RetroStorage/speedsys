@@ -251,6 +251,8 @@ static void p_ctrl(void)
     if (ct_kind == 1) b_num(ct_no);
     if (ct_kind == 3) b_put(ct_no, 1);
 }
+/* The emulator: its number in emu.h, 0 none seen, 31 possible */
+static void p_emu(void) { emu_id(); b_put(emu_no, 5); }
 /* Everything, with at most pts points a drive graph, and 11, 41 or 81 points a
  * memory curve (fine 0, 1, 2); the length of pk_text */
 static int p_all(int pts, int names, int fine)
@@ -286,6 +288,7 @@ static int p_all(int pts, int names, int fine)
     b_num(rom_sys);
     p_fine(fine);
     p_ctrl();
+    p_emu();
     while (pk_n & 7) b_put(0, 1);
     c = crc32(pk, pk_n >> 3); b_put(c, 32);
     /* two bytes make three characters, the first counts least; a byte left over makes two */

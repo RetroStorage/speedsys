@@ -13,6 +13,9 @@
   const VLB = ['QDI QD6500', 'QDI QD6580', 'Appian ADI/2', 'Adaptec AIC-25PC10', 'VIA VT83C461', 'VIA VT82C496G',
     'CMD PCI-0640', 'Dataworld ADD2', 'UMC UM8672F', 'Lion3+', 'OPTi 82C611', 'Promise PDC20230C',
     'Promise PDC20630', 'Opus VIC', 'Winbond W83759A', 'ATronics 2015PL?', 'SiS 85C407'];
+  /* nasm/emu.h's names, by number */
+  const EMU = [null, '86Box', 'PCem', 'DOSBox', 'DOSBox-X', 'QEMU', 'Bochs or QEMU', 'VirtualBox', 'VMware', 'KVM', 'Hyper-V',
+    'Virtual PC or Hyper-V', 'Xen', 'Parallels', 'a virtual machine'];
   /* The names in nasm/tokens.txt; tools/tokens.pl puts them here */
   const TOKENS = /* tokens */ (
     'INTEL PENTIUM|INTEL PENTIUM VRT|INTEL PENTIUM MMX|INTEL PENTIUM PRO|INTEL PENTIUM II|' +
@@ -222,8 +225,31 @@
     if (kind === 1) { r.storagePci = b.num(); if (r.storagePci >= r.pci.length) throw new Error('The code is damaged: its drive controller is not in the PCI list'); }
     if (kind === 2) r.storage = r.vlbIde;
     if (kind === 3) r.storage = b.get(1) ? 'VLB IDE' : 'Legacy IDE';
+    /* The emulator or virtual machine it ran in, null: no sign of one. certain false: only a guess from the timing.
+     * From the program, or for codes it made before it looked for one, worked out here */
+    const emu = body.length * 8 - b.p >= 5 ? b.get(5) : 0;
+    r.emulator = emu && emu !== 31 ? { name: EMU[emu] || 'unknown (' + emu + ')', certain: true } : emulator(r) || (emu ? { name: null, certain: false } : null);
     if (body.length * 8 - b.p > 7) throw new Error('The code is longer than its contents');
     return r;
+  }
+  /* As nasm/emu.h does it, from what every code has. The reasons are there */
+  function emulator(r) {
+    const sure = i => ({ name: EMU[i], certain: true }), model = r.disk ? r.disk.model.toUpperCase() : '';
+    const drive = [['86B_', 1], ['PCEMHD', 2], ['QEMU ', 5], ['VBOX ', 7], ['VMWARE ', 8], ['VIRTUAL HD', 11]].find(x => model.startsWith(x[0]));
+    if (drive) return sure(drive[1]);
+    let bochs = 0;
+    for (const p of r.pci || []) {
+      const maker = { '80EE': 7, '15AD': 8, '5853': 12, '1AB8': 13, '1AF4': 5, '1B36': 5 }[p.vendor];
+      if (maker) return sure(maker);
+      if (p.vendor === '1414' && p.device === '5353') return sure(10);
+      if (p.subVendor === '1AF4' && p.subDevice === '1100') return sure(5);
+      if (p.vendor === '1234' && p.device === '1111') bochs = 6;
+    }
+    if (bochs) return sure(bochs);
+    const m = r.mbCache;
+    if (r.cacheKB && r.cacheKB[0] && r.cpu.l1Mode !== 'off' && m && m.kb && m.l1Ns && m.ns <= m.l1Ns * 1.15 && m.ramNs < m.l1Ns * 3)
+      return { name: null, certain: false };
+    return null;
   }
   const date = (y, m, d) => [m, d, y].map(x => String(x).padStart(2, '0')).join('/');
   function memory(b) {
@@ -276,6 +302,6 @@
   const ms = v => v === null ? null : v / 100;
   const lin = (x, i) => ({ average: x[i], min: x[i + 1], max: x[i + 2] });
 
-  const api = { decode };
+  const api = { decode, emulator };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SpeedsysCode = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -64,6 +64,7 @@ XT_mb     times 32 db 0
 XT_ide    times 34 db 0
 XT_memgr  times 6*70 dd 0
 XT_hrow   db 0
+XT_drvs   dw XtDrives
 XT_mwhat  db 0
 XT_mstep  db 0
 XT_mloop  dd 0

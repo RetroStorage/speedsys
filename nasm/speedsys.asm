@@ -748,15 +748,8 @@ XMSmemLength       dd 0
 EndOfMemCoder      dd 0
 MemCoderEBX        dd 0
 MemCheckSum        dd 0
-ForMemPrgBar       dw 0
 MemCheckCounter    dd 0
 PriznMemLoop       db 0
-MesMemCounter      db 19,17,7+8,22,96,35
-NumMemCounter      db '    0',0
-MesTestingMem      db 19,17,7+8,22,63,35,'Testing extended memory... ',0
-MesMemErr          db 19,17,4,22,96,35,'FAILED',0
-MesMemDone         db 19,17,2+8,22,96,35,'PASSED',0
-MesMemSkipped      db 19,17,2+8,22,96,35,'SKIPPED',0
 
 PCIVideoDetected   db 0
 VideoMEM           dw 0
@@ -4251,7 +4244,7 @@ OkPrnDOS:
           add     al,11
           mov     [XT_row],al
           mov     ax,8                  ; notes and ROMs
-          call    XtRun
+          call    XtFill
           call    XtPrint
 
           cmp     byte [CDROMTest],1
@@ -11655,7 +11648,7 @@ XtMemStart:
           call    CheckMemory
           cmp     al,1Bh
           jz      short XtMemNoKey
-          cmp     byte [XT_mbad],0
+          cmp     al,0x20
           jz      short XtMemNoFault
           call    ClearWindowMesages
           mov     al,2
@@ -11717,23 +11710,7 @@ CheckMemory:
           call    ColorStr6x8
 LoopMemTestDetected:
 
-          mov     ax,536-1
-          mov     bx,281
-          mov     cx,29+3+3
-          mov     dx,5
-          mov     bp,3+8
-          call    ColorFrame
-          mov     si,MesTestingMem
-          call    ColorStr6x8
-
 NextLoopMemTest:
-          mov     ax,537
-          mov     bx,283
-          mov     cx,26+3+3
-          mov     dx,2
-          xor     bp,bp
-          call    Rectangle
-          mov     word [ForMemPrgBar],0
           mov     byte [XT_mstep],0
           mov     byte [MemTestExit],0
           mov     eax,[cs:AdrHMS]
@@ -11749,12 +11726,6 @@ NextLoopMemTest:
           mov     eax,[MemCheckCounter]
           cmp     eax,99999
           jz      MemTestPass
-          mov     di,NumMemCounter
-          mov     cx,5
-          call    BinToAscDecH
-          call    NZInMes
-          mov     si,MesMemCounter
-          call    ColorStr6x8
 
 NormalMemTest:
           mov     eax,[MemCheckCounter]
@@ -11795,42 +11766,12 @@ NormalMemTest:
 
 CheckMemFailed:
           mov     byte [XT_mbad],1
-          mov     si,MesMemErr
-          jmp     short ExitMemTest
-TestingMemSkipped:
-          mov     si,MesMemSkipped
-          call    ColorStr6x8
-          jmp     short SkippedMemTest  ; al: the key
 MemTestPass:
-          mov     si,MesMemDone
-ExitMemTest:
-          call    ColorStr6x8
           xor     al,al
-SkippedMemTest:
+TestingMemSkipped:                      ; al: the key
           call    ClearWindowMesages3
           ret
 ; ENDP CheckMemory
-
-MemCheckProgressBar:
-          push    ax
-          push    cx
-          push    bx
-          push    dx
-          mov     ax,537
-          add     ax,[ForMemPrgBar]
-          mov     bx,283
-          mov     cx,2
-          mov     dx,cx
-          mov     bp,2+8
-          call    Rectangle
-          add     word [ForMemPrgBar],3
-          inc     byte [XT_mstep]
-          pop     dx
-          pop     bx
-          pop     cx
-          pop     ax
-          ret
-; ENDP MemCheckProgressBar
 
 WriteRndToMem:
           mov     edi,[cs:AdrHMS]
@@ -11949,7 +11890,7 @@ NextDwordForXor:
           pop     es
 
 EndOfMemTest:
-          call    MemCheckProgressBar
+          inc     byte [XT_mstep]
 EndOfMemTestNotBar:
           cmp     byte [MemTestExit],1
           jz      short GetCheckSumExit
@@ -12003,8 +11944,6 @@ LoopKeyDetect:
           jnz     short NotLPressed
           mov     byte [PriznMemLoop],1
           call    ClearWindowMesages3
-          mov     si,MesMemCounter
-          call    ColorStr6x8
 NotLPressed:
           pop     ax
           pop     ebx

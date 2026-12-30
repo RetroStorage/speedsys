@@ -49,12 +49,13 @@ only the results.
 | `isa.h` | The ISA bus clock test |
 | `mbcache.h` | The mainboard cache test |
 | `memmap.h` | The memory test's window: the map, the times, the address of a fault |
+| `emu.h` | Is this an emulator or a virtual machine? |
 | `chip.h` | Names the chipset of a board from before PCI |
 | `vlb.h`, `vlb.asm` | Names a 386 or 486 board's VL-bus IDE controller |
 | `vlbide.asm` | The probes `vlb.asm` uses, an unchanged copy from Douglar's VLBPIO (CC0) |
 | `ctrl.h` | Names the controller the boot drive is on |
 | `rom.h` | Video BIOS, system BIOS, option ROMs: segment, size, access time |
-| `tests/cputest.sh` | Runs `cpu.h`, `mbcache.h` and `isa.h` on Windows with made-up processors, caches and bus clocks |
+| `tests/cputest.sh` | Runs `cpu.h`, `mbcache.h`, `isa.h` and `emu.h` on Windows with made-up processors, caches, bus clocks and emulators |
 | `tests/chiptest.c`, `tests/chiptest.sh` | Makes a .COM that runs `chip.h` alone, on boards without DOS (boot it with Flex BIOS's `test/comboot.asm`) |
 | `tests/isatest.c` | A small DOS program that writes the raw ISA timings to a file, for boards where the clock is wrong |
 | `pack.h`, `qr.h` | The results packed for the QR code, and the QR encoder |
@@ -104,8 +105,18 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
     that takes a new colour with each step, the address, the speed and the time left. The speed
     is that of the test, not of the memory.
   - The sums are kept for each box, so a fault now has an address: its box turns red.
+  - The result is shown in that window until a key is pressed. The line and bar above the memory graph are gone.
   - In 86Box: 8, 32 and 192 MB, with and without a drive, skipped, ended and in a loop. Two bits
     changed on purpose were found in the right boxes. No real board yet.
+- **Emulators and virtual machines**, as `Emulator : 86Box` below the box at the top, in the
+  report and in the QR code. dbcc.net marks them. In this order: the drive's name (86Box, PCem, QEMU, VirtualBox,
+  VMware, Virtual PC), PCI devices only they have, CPUID's hypervisor bit and name, `DOSBox` in the BIOS.
+  - 86Box and PCem say it only in the drive's name, and 86Box can give a drive a real one's name. So there is a guess, too,
+    `possible (timing)`: the mainboard's cache is as fast as L1, and memory takes under 3 times as long. In 86Box 1.4 to 2.2
+    times, on a real Am5x86-133 150 times. It needs L1, so a 386 without a drive is not noticed.
+  - Seen in 86Box. The DOSBox check was only run by itself in DOSBox-X, as SPEEDSYS doesn't get through its tests
+    there (4.79 neither). The others only in `tests/cputest.sh emutest`, with names from their sources.
+  - It is no proof of a real PC if nothing is found.
 - **More disk tests:** sequential reads of 1, 8 and 63 sectors at a time, and
   random 4 KB reads. They only read.
 - **Chipsets of 386 and 486 boards without PCI**, as `Chipset : OPTi 82C495`.
@@ -285,6 +296,7 @@ is a string of bits, highest first, filled up with zeros:
 | - if 1, for each curve those points, on the curve's scale; its lowest and highest value then cover all points sent | 8 bits each |
 | - if 1, 40 more sizes, steps 2, 7, 14, 21; if so for each curve those points | 1 bit; 8 bits each |
 | Controller of the boot drive: 0 none or not known; 1 PCI, then its place in the list above, from 0; 2 the VL-bus one above; 3, then 0 `Legacy IDE`, 1 `VLB IDE` (older codes end before this) | 2 bits; num or 1 bit |
+| Emulator: its number in `emu.h`, 0 no sign of one, 31 possible (older codes end before this) | 5 bits |
 
 ## Processor detection: what was tested
 

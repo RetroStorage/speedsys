@@ -61,6 +61,7 @@ change, how to build it, and what was tested on which machines.
 
 ## Results
 
+- Emulators and virtual machines are named, or marked "possible" by their memory timing
 - `Q` shows a QR code with the full results; it opens them on dbcc.net. It has a CRC-32,
   81 points a memory curve and up to 100 a disk graph. Serial numbers and the names of
   computer and user are left out

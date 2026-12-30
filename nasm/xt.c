@@ -303,8 +303,10 @@ static void o_mb_cache(void)
     } else { o_s("not found ("); o_ns(m_ram); o_s("ns/"); o_ns(m_ram); o_s("ns)"); }
 }
 static void mb_line(void) { if (m_ok) { o_mb_cache(); line("MB Cache"); } }
+static void emu_line(void);
 static void note_lines(void)
 {
+    emu_line();
     if (X->c_bugs) { o_s(X->c_bugs & 1 ? "FDIV, F00F" : "F00F"); line("CPU bugs"); }
     if (c_v86) { o_s("V86 mode, may slow the tests"); line("Memory manager"); }
 }
@@ -420,6 +422,7 @@ static void report(void)
     D = now; X->nlines = part + 1;
 }
 
+#include "emu.h"
 #include "pack.h"
 struct rg { u16 ax, bx, cx, dx, si, di, ds, es, fl; };
 void __far __cdecl a_int(int no, struct rg __far *r);     /* xta.asm */

@@ -44,6 +44,7 @@ struct xt {
     char isa[24], mb[32], ide[34];  /* out, the values for the screen; empty: no line */
     unsigned long mem[6][70];       /* from the memory graph: 7 sizes between each two of memres, 0 not measured */
     unsigned char hrow;             /* XT_DISK: the first free row in the drive's window */
+    unsigned short s_drives;        /* 8 offsets: the names of the ATA drives; see emu.h */
     /* the memory test's window: memmap.h */
     unsigned char  m_what, m_step;  /* in: what to do; which step, from 0 */
     unsigned long  m_loop;          /* in: which pass of an endless test, or 0 */

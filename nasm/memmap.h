@@ -97,7 +97,8 @@ static void mem_map(void)
             o_s("Faults between "); o_addr(mm_bad0); o_s(" and "); o_addr(mm_bad1); o_s(" MB");
             mm_line(30, 12, "");
             o_u(mm_bad); o_s(mm_bad == 1 ? " bad box" : " bad boxes"); o_s(". Press a key."); mm_line(31, 12, "");
-        } else { o_s("Fault found. Press a key."); mm_line(31, 12, ""); }
+        } else if (X->m_bad) { o_s("Fault found. Press a key."); mm_line(31, 12, ""); }
+        else { o_s("Memory is good. Press a key."); mm_line(31, 10, ""); }
         return;
     }
     if (!X->m_what) {

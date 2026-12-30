@@ -32,7 +32,7 @@ HOSTCC = wcl386 -bt=nt
 AFLAGS = -f obj -Ox
 CFLAGS = -mm -3 -zu -zq -s -os -zl -wx
 OBJS   = speedsys.obj pcidev.obj avvlib.obj xt.obj xta.obj vlb.obj
-HDRS   = xt.h chip.h cpu.h ctrl.h isa.h mbcache.h memmap.h pack.h qr.h rom.h vlb.h
+HDRS   = xt.h chip.h cpu.h ctrl.h emu.h isa.h mbcache.h memmap.h pack.h qr.h rom.h vlb.h
 PARTS  = win32mod.bin tokens.bin qrurl.h builddt.inc
 # speedsys.obj holds the date, so any change makes it again
 ALLSRC = speedsys.asm pcidev.asm avvlib.asm xta.asm vlb.asm vlbide.asm xtdata.inc xt.c $(HDRS)
