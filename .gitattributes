@@ -3,3 +3,4 @@ nasm/** text=auto eol=lf
 tools/** text=auto eol=lf
 web/** text=auto eol=lf
 *.exe binary
+*.EXE binary

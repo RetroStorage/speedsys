@@ -13,6 +13,8 @@ Needs NASM 2.16 (`$NASM`, default `C:\Program Files\NASM`), Open Watcom
     bash nasm/build.sh
     QRURL='https://example.org/#' bash nasm/build.sh
 
+This makes `nasm/speedsys.exe`. The published program is the copy in [../bin](../bin).
+
 The results are put behind `QRURL` in the QR code, normally `https://dbcc.net/#`.
 End it in `#` so that the results stay in the browser: servers and proxies often
 refuse very long addresses. Keep it short, too. If it is empty, the QR code holds

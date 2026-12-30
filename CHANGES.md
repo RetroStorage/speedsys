@@ -1,8 +1,8 @@
 # SPEEDSYS 4.80 beta 1: changes since 4.79
 
 A modified version of Vladimir Afanasiev's System Speed Test, December 2026, GNU GPL.
-The original source in [src/](src/) is unchanged. The new source and the program,
-`speedsys.exe`, are in [nasm/](nasm/). [nasm/README.md](nasm/README.md) explains each
+The original source in [src/](src/) is unchanged. The program is
+[bin/SPEEDSYS.EXE](bin/SPEEDSYS.EXE), its source is in [nasm/](nasm/). [nasm/README.md](nasm/README.md) explains each
 change, how to build it, and what was tested on which machines.
 
 ## Processor

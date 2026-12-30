@@ -3,7 +3,7 @@
 **This fork holds SPEEDSYS 4.80 beta 1**, a modified version built on the 4.79 source below.
 
 * [CHANGES.md](CHANGES.md): what is new
-* [nasm/speedsys.exe](nasm/speedsys.exe): the program, for DOS on a 386 or later
+* [bin/SPEEDSYS.EXE](bin/SPEEDSYS.EXE): the program, for DOS on a 386 or later
 * [nasm/](nasm/): its source (NASM and Open Watcom, GNU GPL)
 * [web/](web/): reads the results in its QR code
 
