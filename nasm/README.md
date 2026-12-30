@@ -224,7 +224,8 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
 - **Drives are listed under their controller** (`ctrl_all` in ctrl.h): one for each port, or for
   each PCI device. `Unknown`: the drive isn't on an IDE port and no PCI controller fits.
 - **Option ROMs have names** (`rom_name` in rom.h): the product in a Plug and Play header, or a
-  known maker's name, or the text around the word BIOS. `tests/romtest.c` shows them for ROM files.
+  known maker's name, or the text around the word BIOS. `tests/romtest.c` shows them for ROM files. A time is orange if it
+  is at least twice the fastest ROM's and 50 ns more: that ROM is likely not shadowed, or its shadow not cached.
 - **Where the other values are.** The bus clocks are at the end of the mainboard box, only if one
   was found. The memory bandwidth is only in the report. The ATA
   times are in the drive's window, below its speeds, one to a line: register access,

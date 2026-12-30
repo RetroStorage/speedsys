@@ -100,6 +100,7 @@ static void rom_scan(void)
  * mainboard's BIOS, then the others by address. The first ROM, if below C8000h,
  * is the VGA's: that is where a BIOS looks for it */
 static int rom_no;          /* rom_item's: its place in o_rom */
+static u16 rom_t;           /* and its time */
 static const char *rom_item(int i)
 {
     static const char hex[] = "0123456789ABCDEF"; const char *s; int k; u16 seg, len, ns;
@@ -113,7 +114,7 @@ static const char *rom_item(int i)
     for (k = 12; k >= 0; k -= 4) o_c(hex[seg >> k & 15]);
     o_c(','); if (len & 1) o_f(len * 5UL, 1); else o_u(len / 2); o_s("KB");
     if (ns) { o_c(','); o_u(ns); o_s("ns"); }
-    rom_no = i;
+    rom_no = i; rom_t = ns;
     return s;
 }
 static void o_clear(void) { o_n = 0; o_buf[0] = 0; }
@@ -127,17 +128,28 @@ static void rom_report(void)
         line(s);
     }
 }
-/* The screen's box: the VGA's, the others, the system's; 47 characters a line */
+/* Noticeably slower than the fastest one: twice its time, and 50 ns more */
+static int rom_slow(u16 ns)
+{
+    u16 best = rom_sys; int i;
+    for (i = 0; i < rom_n; i++) if (o_rom[i].ns && (!best || o_rom[i].ns < best)) best = o_rom[i].ns;
+    return ns / 2 >= best && ns - best >= 50;
+}
+/* The screen's box: the VGA's, the others, the system's; 47 characters a line. A slow one's time is orange */
 static void rom_put(int slot, int i, int no)
 {
-    const char *s = rom_item(i);
+    const char *s = rom_item(i); int commas = rom_slow(rom_t) ? 0 : 9;
     if (l_t + 80 >= sizeof X->text || X->nlines >= 14) { o_clear(); return; }
     X->line[X->nlines++] = (u16)(FP_OFF(X) + ((char __near *)X->text - (char __near *)X) + l_t);
     if (no && rom_nm[rom_no][0] && strlen(rom_nm[rom_no]) + o_n < 37) { o_c(' '); o_s(rom_nm[rom_no]); }
     T(slot); T(13); T(23); T(3);
     if (no) { for (s = "Opt ROM"; *s; s++) T(*s); T('0' + no); } else while (*s) T(*s++);
     T(':'); T(' ');
-    for (s = o_buf; *s; s++) T(*s);
+    for (s = o_buf; *s; s++) {
+        if (commas == 2 && *s == ' ') { T(17); T(15); commas = 9; }
+        T(*s);
+        if (*s == ',' && ++commas == 2) { T(17); T(6); }
+    }
     T(0);
     o_clear();
 }

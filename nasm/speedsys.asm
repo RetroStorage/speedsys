@@ -920,10 +920,12 @@ AtaPortLetter      db 0,':'
 AtaMSLetter        db 0,' ATAdevice: ',31,17,7+8,0
 IDEATAdevices      times 2 db 0
                    db '): ',31,17,7+8,0        ; for the report
-MesATAPIforInfo    db 13,23,3,'ATAPI dev(',0
-MesCDROMforInfo    db 13,23,3,'CD drive (',0
+MesATAPIPort       db 13,23,3
+AtapiPortLetter    db 0,':'
+AtapiMSLetter      db 0,0
+MesATAPIforInfo    db ' ATAPI    : ',31,0
+MesCDROMforInfo    db ' CD-ROM   : ',31,0   ; it says it is a CD-ROM device; DVD drives and burners do too
 IDEATAPIdevices    times 2 db 0
-                   db '): ',31,0
 
 ATAPIPacket        db 5Ah
                    db 0
@@ -16511,13 +16513,18 @@ PrintCDROM:
           cmp     byte [si+32+8+1],20h
           jnz     short AtapiNotFound
           push    si
+          mov     ax,[IDEATAPIdevices]
+          mov     [AtapiPortLetter],al
+          mov     [AtapiMSLetter],ah
           cmp     byte [si+32+8],5h
+          pushf
+          mov     si,MesATAPIPort
+          call    ColorStr6x8
+          popf
           mov     si,MesCDROMforInfo
           jz      short DetectCDROMforInfo
           mov     si,MesATAPIforInfo
 DetectCDROMforInfo:
-          call    ColorStr6x8
-          mov     si,IDEATAPIdevices
           call    ColorStr6x8
           pop     si
 PrintHDDModel:
