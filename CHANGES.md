@@ -47,7 +47,7 @@ change, how to build it, and what was tested on which machines.
 
 ## Screen
 
-- One line a drive, so that four fit, with the values lined up
+- One line per drive, up to 4 drives
 - The drive window shows RPM, cache, and supported PIO and UDMA modes
 - Speeds above 9999 KB/s are in MB/s
 - Spelling and grammar of several messages
