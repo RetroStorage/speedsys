@@ -13,7 +13,7 @@ change, how to build it, and what was tested on which machines.
 - A 386SX is no longer called a 386DX
 - Clock multiplier for chips without a time stamp counter; `x~` means worked out
 - More cache sizes, and the L1 state of 486-class chips: WT, WB or off
-- FDIV and F00F bug detection
+- FDIV and F00F bug detection instead of Y2K bug detection
 - Warning when a memory manager such as EMM386 is running
 
 ## Mainboard
@@ -24,7 +24,6 @@ change, how to build it, and what was tested on which machines.
 - Chipset names for 386 and 486 boards without PCI
 - ROM list: segment, size and access time
 - The BIOS line is no longer missing with MR BIOS, and Flex BIOS is recognised
-- The Year 2000 check is gone
 
 ## Disk controller
 
