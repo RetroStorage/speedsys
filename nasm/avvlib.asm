@@ -118,6 +118,8 @@ HDDSHD3062A        db 18,'SHD3062(115',32,31,'MB)',30,0
 HDDPLS31274A       db 18,'PLS31274A(1.18',32,31,'GB)',30,0
 HDDMaxtor90651U2   db 18,'Maxtor 90651U2(6.00',32,31,'GB)',30,0
 HDDMaxtor6L040J2   db 18,'Maxtor D740X(37.28',32,31,'GB)',30,0
+HDDSkales          dw 1,4,8,32,160
+HDDSanDiskP4       db 18,'SanDisk SSD P4(16',32,31,'GB)',30,0
 
 CDP584             db 18,'Matsushita CR-584 12X',0
 HPCDW7100          db 18,'HP CD-WR+7200 6X',0
@@ -2687,7 +2689,7 @@ DownUgolGo:
           ret
 ; ENDP DownUgol
 
-          global Skale,PrintSravnenieCPU,PrintSravnenieHDD,PrintSravnenieCD
+          global SkaleHDD,Skale,PrintSravnenieCPU,PrintSravnenieHDD,PrintSravnenieCD
 
 Skale:                                  ;Выбор масштаба 1:1, 1:4 или 1:16 по макс. значению
           mov     cx,2
@@ -2702,6 +2704,32 @@ NextLoopSkaleProc:
 PrnScale:
           ret
 ; ENDP Skale
+
+SkaleHDD:                               ; ax: drive speed index -> dots of the bar, SkaleProc 1-5.
+          push    bx                    ; The scales end at 350, 1400, 2800, 11200 and 56000
+          push    dx
+          push    si
+          mov     si,HDDSkales
+          mov     byte [SkaleProc],1
+          mov     bx,ax
+NextSkaleHDD:
+          mov     ax,bx
+          xor     dx,dx
+          div     word [si]
+          cmp     ax,335
+          jb      short SkaleHDDFound
+          add     si,2
+          inc     byte [SkaleProc]
+          cmp     byte [SkaleProc],5
+          jbe     short NextSkaleHDD
+          mov     byte [SkaleProc],5
+          mov     ax,350
+SkaleHDDFound:
+          pop     si
+          pop     dx
+          pop     bx
+          ret
+; ENDP SkaleHDD
 
 PrintSravnenieCPU:
           mov     bp,3+8
@@ -2973,6 +3001,8 @@ Not1x1HDD:
 
           ret
 Not1x4HDD:
+          cmp     byte [SkaleProc],3
+          jnz     short Not1x8HDD
 
           mov     ax,118
           mov     cx,1632h
@@ -2999,6 +3029,36 @@ Not1x4HDD:
           mov     si,HDDQFBLCT10        ;440/8
           call    UpUgol
 
+          ret
+Not1x8HDD:
+          cmp     byte [SkaleProc],4
+          jnz     short Not1x32HDD
+
+          mov     ax,30
+          mov     cx,0833h
+          mov     si,HDDMaxtor6L040J2   ;950/32
+          call    UpUgol
+
+          mov     ax,14
+          mov     cx,0637h
+          mov     si,HDDQFBLCT10        ;440/32
+          call    DownUgol
+          ret
+Not1x32HDD:
+          mov     ax,6
+          mov     cx,0533h
+          mov     si,HDDMaxtor6L040J2   ;950/160
+          call    UpUgol
+
+          mov     ax,3
+          mov     cx,0437h
+          mov     si,HDDQFBLCT10        ;440/160
+          call    DownUgol
+
+          mov     ax,304
+          mov     cx,2733h
+          mov     si,HDDSanDiskP4       ;48602/160
+          call    UpUgol
           ret
 ; ENDP PrintSravnenieHDD
 

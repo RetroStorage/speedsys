@@ -122,6 +122,8 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   - Seen in 86Box. The DOSBox check was only run by itself in DOSBox-X, as SPEEDSYS doesn't get through its tests
     there (4.79 neither). The others only in `tests/cputest.sh emutest`, with names from their sources.
   - It is no proof of a real PC if nothing is found.
+- **Drive bar:** five scales, to 350, 1,400, 2,800, 11,200 and 56,000 (`SkaleHDD`). Before, the bar was full from about 1,400 on. New on the
+  last one: SanDisk SSD P4 16 GB, index 48,602, measured with 4.80 beta 1 on an ASUS A7V333 with an Athlon XP. The website has the same in `marks.js`.
 - **More disk tests:** sequential reads of 1, 8 and 63 sectors at a time, and
   random 4 KB reads. They only read.
 - **Chipsets of 386 and 486 boards without PCI**, as `Chipset : OPTi 82C495`.

@@ -1913,7 +1913,7 @@ SEGMENT Cseg public class=CODE align=256
           extern FaindPCIDevice,ReadCfgByte,WriteCfgByte
           extern ReadCfgWord,WriteCfgWord,ReadCfgDWord,WriteCfgDWord
           extern ClearRightScreen,ClearDownScreen
-          extern Skale,PrintSravnenieCPU,PrintSravnenieHDD,PrintSravnenieCD
+          extern SkaleHDD,Skale,PrintSravnenieCPU,PrintSravnenieHDD,PrintSravnenieCD
           extern DetectRiseCodeName,DetectIDTCodeName
           extern DetectCyrixCodeName,DetectIntelCodeName,DetectAMDCodeName
           extern GetIntelClockRatio,GetK6ClockRatio
@@ -14172,7 +14172,7 @@ NotZeroInHDDspeed:
           mov     eax,60000
 IndexFitsScale:
 
-          call    Skale
+          call    SkaleHDD
           mov     [CompareGraph],ax
           call    PrnCompareWindow
 
