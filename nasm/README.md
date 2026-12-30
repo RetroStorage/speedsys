@@ -1,0 +1,304 @@
+# SPEEDSYS 4.80 beta 1 (NASM)
+
+A modified version of Vladimir Afanasiev's System Speed Test, based on the
+4.79 source in [../src](../src). GNU GPL, like the original. The "not modified
+in any way" terms in `src/SPEEDSYS.TXT` belong to the original program and do
+not apply to this version. The files in `src/` are unchanged.
+
+## Building
+
+Needs NASM 2.16 (`$NASM`, default `C:\Program Files\NASM`), Open Watcom
+(`C:\WATCOM`), and bash with Perl (Git Bash will do).
+
+    bash nasm/build.sh
+    QRURL='https://example.org/#' bash nasm/build.sh
+
+The results are put behind `QRURL` in the QR code, normally `https://dbcc.net/#`.
+End it in `#` so that the results stay in the browser: servers and proxies often
+refuse very long addresses. Keep it short, too. If it is empty, the QR code holds
+only the results.
+
+| File | Contents |
+|---|---|
+| `speedsys.asm`, `avvlib.asm`, `pcidev.asm` | The original program, converted. These are now the working source: `tools/ideal2nasm.pl` would overwrite the changes |
+| `xt.c` | The new tests |
+| `cpu.h`, `xta.asm` | Processor detection: the logic, and the instructions it needs |
+| `isa.h` | The ISA bus clock test |
+| `mbcache.h` | The mainboard cache test |
+| `chip.h` | Names the chipset of a board from before PCI |
+| `vlb.h`, `vlb.asm` | Names a 386 or 486 board's VL-bus IDE controller |
+| `vlbide.asm` | The probes `vlb.asm` uses, an unchanged copy from Douglar's VLBPIO (CC0) |
+| `ctrl.h` | Names the controller the boot drive is on |
+| `rom.h` | Video BIOS, system BIOS, option ROMs: segment, size, access time |
+| `tests/cputest.sh` | Runs `cpu.h`, `mbcache.h` and `isa.h` on Windows with made-up processors, caches and bus clocks |
+| `tests/chiptest.c`, `tests/chiptest.sh` | Makes a .COM that runs `chip.h` alone, on boards without DOS (boot it with Flex BIOS's `test/comboot.asm`) |
+| `tests/isatest.c` | A small DOS program that writes the raw ISA timings to a file, for boards where the clock is wrong |
+| `pack.h`, `qr.h` | The results packed for the QR code, and the QR encoder |
+| `tokens.txt` | Names that are sent as a number. **Only add lines at the end**: the line is the number |
+| `../tools/tokens.pl` | Puts `tokens.txt` into the program and the web script; `build.sh` runs it |
+| `../web/speedsys-code.js` | Reads the packed results, for the web page |
+| `xt.h`, `xtdata.inc` | The data block both sides share. Change them together |
+
+The version number is in both `speedsys.asm` (`SpeedsysVer`,
+`SpeedsysVerScr`) and `xt.c` (`XTVER`, and `XTBETA` for a beta's number).
+
+## What changed since 4.79
+
+- Assembled with NASM instead of TASM.
+- **ISA bus clock.** Timed reads of port EDh with a growing delay between them
+  fall on multiples of the bus clock. "not found" means they showed no steady
+  step; the average read time is shown instead. It can read 1 or 2 % low,
+  probably because of memory refresh.
+- **MB Cache**, the cache on the mainboard: size, access time next to the
+  memory's, and WB (write-back) or WT (write-through). "L2" is only a cache the
+  processor itself has. All of it is timed, not read from the chipset, so a
+  board with fake cache chips shows "not found". `256KB WB (66ns/210ns)` means
+  66 ns for a read from the cache, 210 ns for one from memory. Without a cache
+  both are the memory's: `not found (210ns/210ns)`.
+  - No WB or WT means the timing doesn't tell. That happens, for example, on
+    boards that write every line back whether it changed or not.
+  - The times are for reads that jump around, without the loop's own time.
+  - The largest size it can find is 2 MB, or 1 MB with under 6 MB of memory.
+    It is not run in V86 mode, or on processors from the Pentium Pro and
+    Athlon on.
+  - It changes no memory: it only writes back values it has just read.
+  - Emulators don't imitate such a cache. 86Box shows 512 KB on every machine;
+    that is the size its own page table covers.
+- **ATA timing**, for a drive on an IDE port: time per register access, per
+  16-bit data word and per 32-bit data access, and the time a command takes
+  without touching the disk (CHECK POWER MODE).
+- **PIO estimate**, from the measured cycle times. A `~` marks it as an
+  estimate; `<PIO 0` is slower than PIO 0 allows. The "PIO" in the drive
+  graph's heading is still the original one: what the drive says it can do.
+- **More disk tests:** sequential reads of 1, 8 and 63 sectors at a time, and
+  random 4 KB reads. They only read.
+- **Chipsets of 386 and 486 boards without PCI**, as `Chipset : OPTi 82C495`.
+  Most have no ID register, so the name comes from which registers answer and
+  what the BIOS text says. With a `?` it is from the registers alone, and
+  `OPTi 82C391/493/495?` means they can't be told apart that way. No line: not
+  recognised. The test only selects and reads registers, never writes one. It is
+  left out in V86 mode and on Micro Channel machines, and tries the ports of
+  VLSI, ACC and Headland only if the BIOS names one of them.
+  An OPTi with more registers than expected gets the name its BIOS gives, and
+  the report lists those registers (`More OPTi regs.`).
+- **The controller the boot drive is on**, as `Storage Ctrl : QDI QD6580`, above the
+  drives on the screen and in the report. The first of these that fits:
+  1. A PCI controller, IDE or SCSI, by its name in the PCI list. A drive that isn't on a
+     known IDE port gets a name only if just one PCI controller can have it.
+  2. A VL-bus chip (see below), on a 386 or 486 board.
+  3. `VLB IDE`: a 386 or 486 whose drive answers a register read in under 5.5 ISA clocks.
+  4. `Legacy IDE`: any other drive on an IDE port.
+  No line: the drive is on none of these, for example on an ISA SCSI card.
+- **The VL-bus IDE controller of a 386 or 486 board**, by its chip, also in the QR code.
+  The report has it as `VLB IDE` if the boot drive is not on it.
+  The checks are VLBPIO's. They write to ports and put back what was there, so
+  they are left out on a Pentium (but not a Pentium OverDrive), in V86 mode, on
+  Micro Channel, and where the ports are copies of the interrupt controller's.
+  - Not looked for: Holtek HT-6560A/B and SiS 83C601/611. Their checks change the
+    timing, so the disk results would be wrong and the PC slower until a reset.
+  - A Winbond W83759A is found at its `x1B0h`-type addresses, not at `x130h`:
+    the check could reset a SCSI card there.
+  - `ATronics 2015PL?`: only two bytes that read back, so it may be something else.
+  - Cards without registers, or set by jumpers, can't be recognised.
+- **The report ends with the QR code's text**, after `Result code:`, in lines of 75
+  characters up to an empty line, without the address before it. dbcc.net checks an
+  uploaded report by it. It is the same text as in the QR code of that run.
+- **The code has 81 sizes a memory curve**, not 11: 7 more in each doubling, from the
+  memory graph's steps 2, 5, 7, 10, 14, 17 and 21 of 25. They are measured, not worked out:
+  4.25, 4.75, 5, 5.5, 6.13, 6.63 and 7.25 KB between 4 and 8 KB, and so on. Where the graph
+  starts at 8 KB, those seven are measured for this. Too long for the QR code: 80 points a
+  drive graph, then 41 sizes, then 50 points, then 11 sizes. A skipped memory graph: 11.
+- **The Year 2000 check is gone**, and with it the short change of the clock it
+  made.
+- **The box at the top** has one line for each drive, `Hard drive 0 : 6.00 GB  QUANTUM
+  FIREBALL EX6.4A`, so four drives fit. All colons and values line up. Cylinders,
+  heads and sectors are shown only for a drive without a model name; the report
+  has them for all. The BIOS line is back for MR BIOS: a control character
+  before its name made the program leave the line out.
+- **Flex BIOS is recognised**, from its header at F000:0000 or F000:8000, as
+  `FlexBIOS v0.2` and its date, without the edition (`386/486`). Right in 86Box with its OPTi 495SX, SiS 471 and OPTi 391
+  builds; the 286 edition's header is read the same way, not tried.
+- **The ROMs**, as segment, size and access time: `VGA BIOS: C000,32KB,1175ns`.
+  The first ROM from C0000 to C7FFF is `VGA BIOS`. Others are `UserROM` below
+  D0000 and `OptionROM` from there to EFFFF. `SYS BIOS` is always shown as
+  `F000,64KB`; a part of it below F0000 isn't looked for. The time is for
+  reading one byte, past the caches. In V86 mode there is no time. The screen has
+  two columns of 3 rows between the two benchmark bars, with one line above and below, so room for 6; the report shows them all, up to 13.
+- **Verify speeds that mean nothing are hidden.** CF cards, SSDs and some
+  controllers answer a verify without reading. The verify speed is shown as
+  "Invalid" if random access takes under 4 ms, or verify is over
+  300,000 KB/s or takes no time.
+- **A linear read speed that can't be true is shown as "Invalid"**, too: when
+  nothing could be read, or when it is over 3 times the buffered read speed, over
+  twice the memory's speed, or at 999,999 KB/s. It and its graph are left out of
+  the QR code. There is no drive index then.
+- **The quick test takes as long on a large drive as on a small one.** It always
+  took 50 samples, but each was five whole cylinders: 40 MB with 255 heads. Now a
+  sample is at most 2.5 MB in one stretch, as it was with 16 heads, so the linear
+  tests read about 125 MB each on any size. The full test still reads everything.
+- **Drive index.** It is `3467 x speed / random access`, where the speed was
+  always the verify speed. It is now always the linear read speed, as verify sends
+  no data over the interface. So drives score lower than in older versions, and
+  the drives named on the bar still have verify scores. An index of 10,000 or more is no
+  longer cut off.
+- **The top of the drive's window** says `HDD 0 <SMART CF>` and
+  `5398 RPM, Cache: 418KB, Supports PIO 4, UDMA 2`: what the drive claims, not the mode in use. A drive that
+  lists its PIO mode only in IDENTIFY word 51 was shown one mode too high (2 as 3),
+  on the screen and in the report.
+- **Where the new values are on the screen.** The ISA clock is below the external
+  clock, only if one was found. MB Cache is below the memory bandwidth. The ATA
+  times are in the drive's window, below its speeds: register and command time,
+  then the 16-bit and 32-bit data speed (`NA` if 32-bit does not work). The
+  PIO modes and times behind the data speeds, the 1/8/63 sector
+  reads and the random 4 KB reads are only in the report and the QR code.
+- **Disk speeds above 9999 KB/s are in MB/s** with one decimal: `17.7 MB/s`
+  (1 MB = 1024 KB). The graph's scale stays in KB/s, and so does the QR code.
+- **The menu after the tests says that ESC exits.** It always did.
+- **Two ways to keep the results.** `R` writes the text report and the PCX
+  picture, laid out as before; the text report has a new part at the end,
+  "Additional Tests", with the new values for the machine and for every drive
+  tested. Then the choice of reports is back. `Q` shows
+  a QR code on the whole screen, with more in it than the report has. Any key
+  goes back.
+- **Processor detection**, for processors up to 2010:
+  - A 386SX is no longer called a 386DX.
+  - Cyrix and TI chips for 386 sockets: Cx486SLC, DLC, SLC2, DLC2, SRx, DRx,
+    SRx2, DRx2, and TI's 486SXL and SXLC. TI's plain SLC and DLC have no ID
+    registers and look like early Cyrix ones, so they are "Cyrix/TI 486SLC" or
+    "DLC". In V86 mode they can't be told apart.
+  - Also new: IBM 386SLC, 486SLC2 and BL, NexGen Nx586, UMC U5, Geode, Intel
+    DX4WB and Pentium OverDrive, 6x86MX and M II (they were "VIA Cyrix III").
+    Later processors get the name they report themselves.
+  - Clock multiplier for processors without a time stamp counter, too. `x~`
+    means it was worked out from the clock speed, not read from the processor.
+  - Cache sizes for many more processors, and for 486 class ones the L1 state:
+    WT (write-through), WB (write-back) or off.
+  - The FDIV and F00F bugs of early Pentiums, and a warning if a memory manager
+    such as EMM386 is running.
+- **More drives are recognized.** Speedsys found out which IDE port a BIOS drive
+  is on by looking at the drive's registers after a read. After a DMA read that
+  can fail. With one BIOS drive and one ATA drive of the same size, they are now
+  taken to be the same.
+
+## The QR code
+
+It holds the drive tested last. It leaves out the serial numbers of the drive,
+the processor and the memory modules, and the computer's and user's name.
+
+SPEEDSYS uses the most pixels per module the screen has room for (4 to 8), then
+the strongest error correction (Q or M). The disk graphs have
+up to 100 points. If the results don't fit, they get fewer: 80, 50, 25. With 25, the memory modules' part
+numbers go too, and level L is allowed.
+
+`SpeedsysCode.decode(text)` in `web/speedsys-code.js` takes the whole address or
+only the code and returns an object. It throws an error if the code is damaged.
+Text in it comes from outside, so a page must show it as text, not as HTML.
+
+The CRC finds damage. It does not stop anyone from making up results: the source
+is public.
+
+### Format 1
+
+Two bytes, high byte first, make a number that is written as three characters of
+`0-9 A-Z - $ * . :` (values 0 to 40), the lowest first. A byte left over makes
+two. The last four bytes are the CRC-32 (as in ZIP) of the ones before. The rest
+is a string of bits, highest first, filled up with zeros:
+
+- *num*: 5 bits for the length n, then the lowest n - 1 bits; the first is
+  always 1. Length 0 is 0, which mostly means "not measured".
+- *text*: 6 bits a character, from 1 to 62:
+  ``(space)0-9A-Z.-/(),+:&'#*_@=%[]<>!?"$;``; 0 ends it. No lower case. 63 stands
+  for a name: 10 bits follow, its line in `tokens.txt`, counted from 0. Characters
+  and names can be mixed.
+- *date*: 1 bit; if 1, year (2 digits), month, day in 7, 4, 5 bits, else text.
+- *curve*: num lowest, num highest, and unless they are equal 8 bits a point, 0
+  for the lowest to 255 for the highest, on a log scale: a value of
+  2^e * (1 + m/1024) counts as 1024e + m.
+
+| Contents | As |
+|---|---|
+| Format, 1 | 4 bits |
+| Version x 100; in a beta that x 100, plus its number (4.80 beta 1: 48001) | num |
+| Windows, V86 mode | 1 bit each |
+| Processor; MHz | text; num |
+| CPUID present; if so signature (EAX of leaf 1), features | 1 bit; 28, 32 bits |
+| Cyrix ID registers present; if so DIR0, DIR1 | 1 bit; 8, 8 bits |
+| Multiplier x 100; whether it was worked out from the clock | num; 1 bit |
+| L1: 0 unknown, 1 write-through, 2 write-back, 3 off; bugs: 1 FDIV, 2 F00F | 2 bits; 2 bits |
+| Memory in MB; L1, L2, L3 cache in KB | num each |
+| Processor benchmark x 100; memory bandwidth in 0.01 MB/s | num each |
+| BIOS; its date; mainboard; chipset; DOS | text; date; text each |
+| ISA clock period in 0.01 ns; 8-bit ISA read in ns | num each |
+| MB Cache tested; if so KB (0: none found); 0 unknown, 1 write-through, 2 write-back; time per access of L1, MB Cache, memory in 0.1 ns | 1 bit; num; 2 bits; num each |
+| Memory speeds present | 1 bit |
+| - with MMX; which of the blocks 4 KB to 2 MB stand for caches | 1 bit; 10 bits |
+| - move, read, write (then with MMX): the first 3 caches' speeds and the memory's, in 0.01 MB/s; all 11 blocks, 4 KB to 4 MB | num each; curve |
+| Disk test: 0 none, 1 fast, 2 full. If not 0: | 2 bits |
+| - verify invalid; model; MB | 1 bit; text; num |
+| - maximum, average, random and track-to-track seek, random access, in 0.01 ms | num each |
+| - verify, read, write: average, lowest, highest KB/s | num each |
+| - buffered read in KB/s; drive index x 100 | num each |
+| - ATA part present; if so firmware; IDENTIFY words 49, 51, 53, 63, 64, 68, 80, 88, 217; ns for a register, 16-bit data, 32-bit data, a command | 1 bit; text; num each |
+| - extra reads present; if so sectors and KB/s, three times; random 4 KB reads per 10 s | 1 bit; num each |
+| - graphs for read, verify, write: points; if not 0, KB/s | num; curve |
+| PCI devices: how many; for each whether the vendor differs from the one before (8086h before the first), if so vendor; device, revision, and whether a subsystem follows: its device, then its vendor | num; 1, 16, 16, 8, 1, 16, 16 bits |
+| Memory modules: how many; for each SPD bytes 2-6, 9, 10, 13, 17, 18, 23, 25, 27-31, 126, 127; maker's bank, number; part number | 4 bits; 8 bits each; 3, 8 bits; text |
+| Option ROMs: how many; for each its address (2 KB steps from C0000h), size in 512 bytes, ns for one byte. The first codes end before this | 4 bits; 7, 8 bits; num |
+| VL-bus IDE controller: its number in `vlb.h`, 0 none. Then ns for one byte of the system BIOS | 5 bits; num |
+| 30 more sizes a memory curve, steps 5, 10, 17 of each doubling (the first codes end before this) | 1 bit |
+| - if 1, for each curve those points, on the curve's scale; its lowest and highest value then cover all points sent | 8 bits each |
+| - if 1, 40 more sizes, steps 2, 7, 14, 21; if so for each curve those points | 1 bit; 8 bits each |
+| Controller of the boot drive: 0 none or not known; 1 PCI, then its place in the list above, from 0; 2 the VL-bus one above; 3, then 0 `Legacy IDE`, 1 `VLB IDE` (older codes end before this) | 2 bits; num or 1 bit |
+
+## Processor detection: what was tested
+
+In 86Box: 386DX and SX, Cx486SLC, DLC, SRx2, DRx2 and DX2, IBM 486BL3, 486DX2,
+DX4, Am5x86, Cyrix 5x86, 6x86, 6x86MX and M II, Pentium, Pentium MMX and
+OverDrive, K5, K6, K6-2, WinChip and WinChip 2, Pentium II. The others only ran
+in `tests/cputest.sh`, with ID values typed in. Real hardware: only the
+one machine below. Least certain are TI, IBM SLC, NexGen and UMC.
+
+- First real machine, 2026-12-28: an Am5x86-133 without a drive. The ISA clock,
+  5.49 MHz, is right: the board is set to CLK/6, 5.54 MHz. MB Cache 256 KB, WB or
+  WT not found out; not checked against the board yet.
+- Same machine with a 4 GB CF card on a 16-bit ISA port: every value of the QR
+  code, read by an iPhone, is the same as in the text report. The report's
+  "Writing back" line now has the times behind WB and WT, to find out why this
+  board gets neither.
+- Option ROMs: 86Box reads a ROM as fast as memory, so its times mean nothing.
+  Longer times were only seen with video memory in place of a ROM, not yet with
+  a real ROM.
+- Chipsets: in 86Box with 27 boards' own BIOSes, 24 got a name. The right chip was
+  first or among those named, except on a board with a Contaq 82C597 whose BIOS says
+  596. Three from OEMs (ACC 2036, HT18, VLSI 82C486) got none, as their BIOSes name
+  no maker. Not on a real board yet. OPTi 82C295, Acer M1209, ETEQ 82C491 and
+  UM82C881 have no known registers: a CREGDUMP from such a board is needed.
+- VL-bus IDE detection: right on the two real cards tried so far, a Promise PDC20630 and a QDI QD6500.
+  In 86Box: OPTi 82C611 and QDI QD6580 right.
+- `Storage Ctrl` in 86Box: right for a PIIX3 (one and two drives), a PCI NCR 53C810 SCSI
+  card and VL-bus chips. An ISA card is `VLB IDE` there, as 86Box doesn't slow ISA ports
+  down. `Legacy IDE` was seen only while PCI detection was broken. No real board yet.
+- A Promise DC420 (firmware 1.3) failed every BIOS read. In 86Box
+  with that firmware the cause is the search for a second drive: asked to identify a
+  drive that isn't there, the card stays busy for good. SPEEDSYS now resets a port that
+  hangs that way (`FreeStuckCard`). Right in 86Box; not yet on the real card.
+- Until 2026-12-29 the QR code left out the card makers' IDs of PCI disk and video cards:
+  the wrong byte was taken for the class.
+- ATA times: a Promise DC100 caching card got none. The likely cause: IDENTIFY words
+  129 and up hold counters there, so two reads differed. Since 2026-12-29 only words
+  0 to 127 are compared. A later run has the times, but
+  with another CF card, so the cause is likely, not proven. A drive on a known port
+  without ATA times now says so in the report.
+- Screen of 2026-12-29 in 86Box: a 486 without a drive, with one and with two, and a
+  Pentium with one (fast and full test) are right. With two drives on a BIOS that
+  reads by DMA (ASUS P55T2P4) no drive gets its name or ATA times: which BIOS
+  number belongs to which drive is found by watching the drives' registers, and
+  the way around it (`MatchOnlyDrive`) is for a single drive.
+- OPTi boards: index 22h, data 24h gives 25h or 35h at random where a real 495 board has
+  no register. These are left out since 2026-12-29; right on that board since.
+- An Am486DX4 is taken to have 8 KB of L1.
+- With L1 off, the clock speed and a multiplier marked `~` can be wrong.
+
+Sources: [Cyrix application note 112](https://datasheets.chipdb.org/Cyrix/112ap.pdf)
+(ID registers), Linux `arch/x86/kernel/cpu/cyrix.c`, and TI's TI486SXL reference
+guide.

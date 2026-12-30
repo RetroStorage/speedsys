@@ -1,5 +1,16 @@
 # SPEEDSYS
 
+**This fork holds SPEEDSYS 4.80 beta 1**, a modified version built on the 4.79 source below.
+
+* [CHANGES.md](CHANGES.md): what is new
+* [nasm/speedsys.exe](nasm/speedsys.exe): the program, for DOS on a 386 or later
+* [nasm/](nasm/): its source (NASM and Open Watcom, GNU GPL)
+* [web/](web/): reads the results in its QR code
+
+The rest is Robert Riebisch's original repository, unchanged, in his words:
+
+---
+
 This repository contains the unmodified source code for 'System Speed Test' as I received it from Vladimir on August 12, 2006 upon my request.
 IIRC, it is a WIP version 4.79, while the latest binary release was v4.78. I do not remember if source code builds correctly.
 

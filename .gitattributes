@@ -1,0 +1,5 @@
+# Built with bash and Perl: LF line ends, on Windows too
+nasm/** text=auto eol=lf
+tools/** text=auto eol=lf
+web/** text=auto eol=lf
+*.exe binary
