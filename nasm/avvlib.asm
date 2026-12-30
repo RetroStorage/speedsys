@@ -108,7 +108,6 @@ CPUP42400          db 18,'Pentium4-2400',0
 
 HDDWDC21600        db 18,'WDCAC31600H(1.51',32,31,'GB)',30,0
 HDDQFBEX32Asm      db 18,31,'QFB EX3.2A(3',32,31,'GB)',30,0
-HDDQFBEX32A        db 18,'QFB EX3.2A(3.00',32,31,'GB)',30,0
 HDDQFBSE3530       db 18,'QFB SE3.2A(3.00',32,31,'GB)',30,0
 HDDQFBEL51A        db 18,'QFB EL5.1A(4.76',32,31,'GB)',30,0
 HDDQFBLCT10        db 18,'QFB lct10(13.99',32,31,'GB)',30,0
@@ -2387,61 +2386,7 @@ MotorStoped:
           ret
 ; ENDP StopMotor
 
-          global HkalaMash,HkalaMashMSB,HkalaMashCDROM
-
-HkalaMash:
-          mov     bp,3
-          mov     si,19*16
-          mov     cx,5
-NextLineHkala:
-          push    cx
-          mov     ax,12
-          xor     bx,bx
-          add     bx,si
-          mov     cx,123-52
-LinMashtabaCpuSpeed1:
-          push    cx
-          mov     cx,1
-          call    ColorVerLine
-          add     ax,5
-          pop     cx
-          loop    LinMashtabaCpuSpeed1
-          add     si,32
-          pop     cx
-          loop    NextLineHkala
-
-          mov     ax,12
-          mov     cx,7
-NextMashtabStroka:
-          push    cx
-          add     ax,50
-          mov     cx,40
-          mov     bx,304
-NextMashtabStolobec:
-          push    cx
-          add     bx,4
-          mov     cx,1
-          call    ColorVerLine
-          pop     cx
-          loop    NextMashtabStolobec
-          pop     cx
-          loop    NextMashtabStroka
-          mov     bp,3+8
-          mov     ax,12
-          mov     bx,304
-          mov     cx,160
-          call    ColorVerLine
-          mov     bx,464
-          mov     cx,351
-          call    ColorHorLine
-          mov     ax,363
-          mov     bx,304
-          mov     cx,8
-          mov     dx,161
-          xor     bp,bp
-          call    Rectangle
-          ret
-; ENDP HkalaMash
+          global HkalaMashMSB
 
 HkalaMashMSB:
           push    ax
@@ -2496,52 +2441,6 @@ NextMashtabStolobecMSB:
           ret
 ; ENDP HkalaMashMSB
 
-HkalaMashCDROM:
-          mov     bp,3
-          mov     si,336
-          mov     cx,4
-NextLineHkalaCDROM:
-          push    cx
-          mov     ax,20-8
-          mov     bx,si
-          mov     cx,70
-LinMashtabaCpuSpeed1CDROM:
-          push    cx
-          mov     cx,1
-          call    ColorVerLine
-          add     ax,5
-          pop     cx
-          loop    LinMashtabaCpuSpeed1CDROM
-          add     si,32
-          pop     cx
-          loop    NextLineHkalaCDROM
-
-          mov     ax,20-8
-          mov     cx,7
-NextMashtabStrokaCDROM:
-          push    cx
-          add     ax,50
-          mov     cx,32
-          mov     bx,332
-NextMashtabStolobecCDROM:
-          push    cx
-          add     bx,4
-          mov     cx,1
-          call    ColorVerLine
-          pop     cx
-          loop    NextMashtabStolobecCDROM
-          pop     cx
-          loop    NextMashtabStrokaCDROM
-          mov     bp,3+8
-          mov     ax,12
-          mov     bx,336
-          mov     cx,128
-          call    ColorVerLine
-          mov     bx,464
-          mov     cx,351
-          call    ColorHorLine
-          ret
-; ENDP HkalaMashCDROM
 
           global ClearWindowMesages3,ClearWindowMesages2,ClearWindowMesages
 
@@ -2598,7 +2497,7 @@ MsgIsWide:
 ; ENDP ClearWindowMesages3
 
           global FaindPCIDevice,ReadCfgByte,WriteCfgByte
-          global ReadCfgWord,WriteCfgWord,ReadCfgDWord,WriteCfgDWord
+          global ReadCfgWord,WriteCfgWord
 
 FaindPCIDevice:
           mov     ax,0B102h
@@ -2618,13 +2517,6 @@ ReadCfgWord:
           jmp     short GoToInt1A
 WriteCfgWord:
           mov     ax,0B10Ch
-          jmp     short GoToInt1A
-ReadCfgDWord:
-          mov     ax,0B10Ah
-          jmp     short GoToInt1A
-WriteCfgDWord:
-          mov     ax,0B10Dh
-
 GoToInt1A:
           push    bx
           int     1Ah
@@ -5881,7 +5773,7 @@ CorrectBusSpeedOk:
           ret
 ; ENDP CorrectDMIFSB
 
-          global Wait3SecKeyWaiting,DetectPentiumClockRatio,CorrectDMIMainBoardName
+          global Wait3SecKeyWaiting,CorrectDMIMainBoardName
 
 Wait3SecKeyWaiting:
           mov     word [cs:LongTimerL],0
@@ -5897,43 +5789,6 @@ KeyForPressAnyKeyPressed:
 EndOffTime:
           ret
 ; ENDP Wait3SecKeyWaiting
-
-DetectPentiumClockRatio:
-          cmp     byte [IntelProcessor],1
-          jnz     short NoIntelCPUForPentiumClockRatio
-          cmp     byte [CPUfamily],5
-          jnz     short NoIntelCPUForPentiumClockRatio
-          mov     ax,[CorrectFrec]
-          mov     bx,150
-          cmp     ax,100
-          jz      short DetectClockRatioForPentiumMMXOK
-          mov     bx,200
-          cmp     ax,133
-          jz      short DetectClockRatioForPentiumMMXOK
-          mov     bx,250
-          cmp     ax,166
-          jz      short DetectClockRatioForPentiumMMXOK
-          cmp     ax,150
-          jz      short DetectClockRatioForPentiumMMXOK
-          cmp     ax,187
-          jz      short DetectClockRatioForPentiumMMXOK
-          mov     bx,300
-          cmp     ax,200
-          jz      short DetectClockRatioForPentiumMMXOK
-          cmp     ax,180
-          jz      short DetectClockRatioForPentiumMMXOK
-          cmp     ax,225
-          jz      short DetectClockRatioForPentiumMMXOK
-          mov     bx,350
-          cmp     ax,233
-          jz      short DetectClockRatioForPentiumMMXOK
-          cmp     ax,262
-          jnz     short NoIntelCPUForPentiumClockRatio
-DetectClockRatioForPentiumMMXOK:
-          mov     [ClockRatio],bx
-NoIntelCPUForPentiumClockRatio:
-          ret
-; ENDP DetectPentiumClockRatio
 
 CorrectDMIMainBoardName:
           sub     cx,cx
@@ -6021,7 +5876,7 @@ NoErrorInGetParam:
           ret
 ; ENDP AtaAtapiGetParam
 
-          global WaitingBusyAndDRQClear,WaitingDRDYSet,WaitingBusy
+          global WaitingBusyAndDRQClear,WaitingBusy
           global WaitBusyAndDataRequest,WaitDRQClear
 
 WaitingBusyAndDRQClear:
@@ -6036,19 +5891,6 @@ WaitingForClearBusyAndDRQ:
 BusyAndDRQCleared:
           ret
 ; ENDP WaitingBusyAndDRQClear
-
-WaitingDRDYSet:
-          sub     cx,cx
-WaitingForSetDRDY:
-          out     0EDh,al
-          in      al,dx
-          test    al,40h                ; Test Bit 6 - DRDY
-          jne     short DRDYIsSet
-          loop    WaitingForSetDRDY
-          stc
-DRDYIsSet:
-          ret
-; ENDP WaitingDRDYSet
 
 WaitingBusy:
           sub     cx,cx

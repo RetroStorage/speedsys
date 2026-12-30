@@ -169,7 +169,6 @@ NumPortATA         times 4 db 0
                    db 0
 MesDetBIOSVendor   db 22,35,1,18,'BIOS vendor                      ',0
 MesDetISAPnP       db 22,35,1,18,'ISA PnP RD port  ',0
-MesDetPCI          db 22,35,1,18,'PCI devices        ',0
 MesDetISAPnPPort   db 22,51,1,18
 NumISAPnPPort      times 3 db 0
                    db 0
@@ -343,7 +342,6 @@ idt                db 'IDT ',0
 winchipc6          db 'WinChip C6',tm,0
 winchip2           db 'WinChip 2',tm,0
 winchip3           db 'WinChip 3',tm,0
-winchip4           db 'WinChip 4',tm,0
 
 NexGen             db 'NexGen ',0
 Nx586              db 'Nx586',tm,0
@@ -467,7 +465,6 @@ NumHastota         times 5 db 0
 MesMhzViaRDTSC     db 13,23,3,'Speed via TSC: ',31,0
 NumMhzViaRDTSC     times 7 db 0
                    db ' ',31,'MHz',0
-PerevodStr         db 13,23,3,0
 ClockRatio         dw 0
 PnPBusSpeed        dw 0
 MesClockFrequency  db 13,23,3,'Extern. clock: ',31,0
@@ -594,7 +591,6 @@ MesReserved        db 'Reserved',0
 MesACPIReclaim     db 'ACPI Reclaim',0
 MesACPINVS         db 'ACPI NVS',0
 
-NextStructCounter  db 0
 
 MainBoardForSpd    db 0
 BaseAdrSMBus       dw 0
@@ -672,7 +668,6 @@ NumAdrSPDMemBuf    dw MesMemUnknown,MesMemUnknown,MesMemUnknown,MesMemUnknown
                    dw MesMemPC66,MesMemPC100,MesMemPC133,MesMemUnknown
                    dw MesMem600,MesMem700,MesMem800,MesMemUnknown
 
-SPDMemModSize      dw 0
 SPDCheckSum        db 0
 MesSPDCheckSumErr  db 23,74,17,4,'SPD-EEPROM Checksum Error',17,7+8,0
 
@@ -770,8 +765,6 @@ MemSpeedIndex      db 13,23,3,'Memory Bandwidth  ',23,32,':',23,33,32,31,0
 NumMemSpeed        times 8 db 0
                    db 32,31,'MB/s',0
 XMSmemLength       dd 0
-EndOfMemCoder      dd 0
-MemCoderEBX        dd 0
 MemCheckSum        dd 0
 MemCheckCounter    dd 0
 PriznMemLoop       db 0
@@ -856,7 +849,6 @@ IDE0BaseIO         dw 1F0h
 IDE1BaseIO         dw 170h
 IDE2BaseIO         dw 1E8h
 IDE3BaseIO         dw 168h
-HddSize            dw 0
 TotalAllDrive      dw 0
 TotalHDD           db 0
 TotalCD            db 0
@@ -880,10 +872,6 @@ NumHddSizeGB       times 7 db 0
 MesHddSizeMB       db 23,35
 NumHddSizeMB       times 4 db 0
                    db ' ',31,'MB',0
-MesATA             db 23,43,17,7,'(ATA',0
-MesNumATA          db '-'
-NumATA             times 1 db 0
-                   db 0
 MesATAscobka       db ')',17,7+8,0
 MesPrnAtaFuture    db 17,7+8,22,53,3,0
 
@@ -1036,10 +1024,8 @@ MashtabHddSeekTT   dw 0
 TekuhPointVert     dw 0
 PointVert          dw 0
 OldTekuhPointVert  dw 0
-OldTekuhPointVertFast dw 0
 CounterHDDFastTest dd 0
 HDDKolichProxodov  dd 0
-Seek1_3            dw 0
 SeekProblem        db 0
 AtaStill           times 8 db 0         ; 1: the drive on this place says it doesn't spin
 SkipVerify         db 0
@@ -1060,7 +1046,6 @@ TotallReadSpeed    dd 0
 ResHDDCacheSpeed   dd 0
 AverageSeek        dd 0
 MaxSeek            dd 0
-AverageSeekHDD     dd 0
 AverageSpeed       dd 0
 MaxHDDtransfer     dd 0
 MinHDDtransfer     dd 0
@@ -1116,7 +1101,6 @@ DOSCommandStr      times 80 db 0
 MesPressAnyKeyEng  db 13,10,'Press any key...',13,10,'$'
 DetSMARTdrv        db 0
 CacheDIV           dd 0
-SavedCR0           dd 0
 NumberMemTest      db 0
           align 2, db 0
 ResCacheSpeedRepl  times 13 dd 0
@@ -1128,8 +1112,6 @@ ResCacheSpeedStosq times 13 dd 0
 
 ResultsNew         times 13 db 0        ;Результаты о найденных кэш
 L1FastRes          dd 0
-MemSpeedSkala      dw 0
-LastCache          dw 0
 DivMastabaMemSpeed dd 0
 LastPointInMemGrp  dw 0
 XtMemSteps         db 2,5,7,10,14,17,21
@@ -1193,7 +1175,6 @@ MesMMXReadBlock    db 19,22,87,47,17,6,196,196,17,7+8,' MMX Reading',0
 MesMMXWriteBlock   db 19,22,87,48,17,1,196,196,17,7+8,' MMX Writing',0
 MesMMXMoveBlock    db 19,22,87,49,17,5,196,196,17,7+8,' MMX Moving',0
 
-AtaAtapi           db 0
 CDROMTest          db 0
 CDtested           db 0
 HddTest            db 0
@@ -1223,8 +1204,6 @@ TotalResultSpeedL  dd 0
 TotalResultSpeedH  dd 0
 KolihProhodov      dd 0
 DivMastabCDROM     dd 0
-TotalRead          dw 0
-KolihProhodovM1    db 0
 MaxResultSpeed     dd 0
 MaxResultSpeedSecond dd 0
 MaxResultSpeedTek  dd 0
@@ -1540,7 +1519,6 @@ MesRepSocket370pga db 'Socket 370 (PPGA Package)',0
 MesRepSocket370fcpga db 'Socket 370 (FC-PGA Package)',0
 MesRepSocket370fcpga2 db 'Socket 370 (FC-PGA2 Package)',0
 MesRepMobileuPGA2  db 'Mobile uPGA2',0
-MesRepSocket423    db 'Socket 423',0
 MesRepSocket478    db 'Socket 478',0
 
 MesRepCache        db 13,'L'
@@ -1826,7 +1804,6 @@ MesRepCycleTime    db 13,26,11,'SDRAM Cycle time       (tCYC) : ',0
 MesRepSupportedCAS db 13,26,11,'Supported CAS# Latency',26,41,': ',0
 MesRepMinRowPreTime db 13,26,11,'Min. Row Precharge Time (tRP) : ',0
 MesRepMinRAStoCAS  db 13,26,11,'Min. RAS to CAS Delay  (tRCD) : ',0
-MesRepNewStrForUpTo db 13,26,47,0
 MesRepMinRASPules  db 13,26,11,'Min. RAS Pulse Width   (tRAS) : ',0
 NumMemMHz          times 5 db 0
                    db ' MHz)',0
@@ -1932,7 +1909,7 @@ SEGMENT Cseg public class=CODE align=256
           extern MemSpeedBlockMovsdPrg,MemSpeedBlockStosdPrg
           extern GetIntelCacheSize,ClearHMSblock;,MemIDX:proc
           extern GetMemPeakBandwidth32,GetMemPeakBandwidth64,GetMemPeakBandwidth128
-          extern HkalaMash,HkalaMashMSB,HkalaMashCDROM
+          extern HkalaMashMSB
           extern Ypos6x8,YPix,XtBarStr
           extern Xpos6x8Space,BoxCap,BoxSlot,BoxPtr,BoxEndp,MsgRows
           extern LongTimerL,StopMotor,ColorFrame
@@ -1947,7 +1924,7 @@ SEGMENT Cseg public class=CODE align=256
           extern InitXMSAccess,WriteFile,GetStringLength
           extern ClearWindowMesages3,ClearWindowMesages2,ClearWindowMesages
           extern FaindPCIDevice,ReadCfgByte,WriteCfgByte
-          extern ReadCfgWord,WriteCfgWord,ReadCfgDWord,WriteCfgDWord
+          extern ReadCfgWord,WriteCfgWord
           extern ClearRightScreen,ClearDownScreen
           extern SkaleHDD,Skale,PrintSravnenieCPU,PrintSravnenieHDD,PrintSravnenieCD
           extern DetectRiseCodeName,DetectIDTCodeName
@@ -1961,11 +1938,11 @@ SEGMENT Cseg public class=CODE align=256
           extern UnpackPCIString,GetSiSSPDByte,GetSiSSPDByte2,NonZeroPrn
           extern CorrectSPDSpeedToStd,CorrectDDRSPDSpeedToStd
           extern CheckMSCDEX,GetCorrectFrec,CorrectDMIFSB
-          extern Wait3SecKeyWaiting,DetectPentiumClockRatio
+          extern Wait3SecKeyWaiting
           extern CorrectDMIMainBoardName,GetBlockSizeForTesting
           extern MesagesFrame,GetATABlockSize,SetATABlockSize
           extern AtaAtapiGetParam,GetRPM,GetIDString
-          extern WaitingBusyAndDRQClear,WaitingDRDYSet,WaitingBusy
+          extern WaitingBusyAndDRQClear,WaitingBusy
           extern WaitBusyAndDataRequest,WaitDRQClear,GetHDDSizeInGB
           extern CalcResMem,WaitingAndGetCh,DetectGA5AA
           extern ReadPCIConfig,ReadPCIConfigDword,WritePCIConfigDword
@@ -10929,8 +10906,6 @@ NotVIACyrixIII:
 
           jmp     short CyrixCPUdetect
 
-CyrixCPUUnknown:
-          mov     si,CPUIDunknown
 CyrixCPUdetect:
           jmp     EndCPUdetectprn
 NoCyrixCPU:
@@ -14644,23 +14619,6 @@ MashtabSeekErr:
           ret
 ; ENDP MashtabSeek
 
-DetectHDDATAparams:
-
-          mov     ax,[si+34]
-          push    si
-          mov     di,NumTracks
-          mov     cx,5
-          call    BinToAscDec
-          pop     si
-          push    si
-          mov     ax,[si+36]
-          mov     di,NumHeads
-          call    BinToAscDec
-          pop     si
-          mov     ax,[si+38]
-          mov     di,NumSectors
-          call    BinToAscDec
-          jmp     short GoToPrnHDDparam
 DetectHDDnumbers:
           mov     eax,[Tracks]
           mov     di,NumTracks
@@ -16198,17 +16156,6 @@ DriveReady:
           call    ColorStr6x8
           ret
 ; ENDP ReadyDrive
-
-HDDSpeedCorrectCoord:
-          add     ax,313
-          mov     bx,271
-          sub     bx,[PointVert]
-          or      cx,cx
-          jnz     short LineNotPresent
-          inc     cx
-LineNotPresent:
-          ret
-; ENDP HDDSpeedCorrectCoord
 
           align 2
 ZamerCDROMSpeed:
