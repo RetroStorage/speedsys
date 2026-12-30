@@ -361,16 +361,18 @@ static void box_text(void)
     if (m_ok) o_mb_cache();
     take(X->mb, sizeof X->mb);
 }
-/* A line in the drive's window: the colon under those above it, one space, the value.
- * 31 is speedsys.asm's half space */
+/* A line in the drive's window, in the columns of those above it: the number ends at
+ * column 85, then the unit. 31 is speedsys.asm's half space, 30 undoes those before */
 static void hd_line(int row, const char *label)
 {
-    const char *s;
+    const char *s; int n;
     if (l_t + o_n + 48 >= sizeof X->text || X->nlines >= 14) { o_clear(); return; }
     X->line[X->nlines++] = (u16)(FP_OFF(X) + ((char __near *)X->text - (char __near *)X) + l_t);
     T(17); T(11); T(22); T(53); T(row); T(18);
     for (s = label; *s; s++) T(*s);
-    T(23); T(76); T(':'); T(' ');
+    T(23); T(76); T(':'); T(23); T(79); T(30); T(31);
+    for (n = 0; o_buf[n] && o_buf[n] != ' '; n++) ;
+    for (; n < 6; n++) T(' ');
     for (s = o_buf; *s; s++) { T(*s); if (*s == ' ') T(31); }
     T(0);
     o_clear();
