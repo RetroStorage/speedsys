@@ -177,7 +177,8 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   the report lists those registers (`More OPTi regs.`).
 - **The mainboard's ID on an EISA board**, as `EISA board ID : ADP1740`: the maker's three letters and the product
   number, from ports C80h to C83h. They are only read, and only if the BIOS has `EISA` at F000:FFD9.
-  Not in the QR code. Tried with a made-up ID in 86Box, not yet on a real EISA board.
+  Not in the QR code. Seen in 86Box with the BIOSes of two EISA boards: Tyan S1437 (TYN0001) and
+  AIR 54TDP (AIR0901), where the chipset is still found through PCI. Not yet on a real EISA board.
 - **The controllers with drives**, as `IDE HBA1 : QDI QD6580`, above their
   drives on the screen and in the report. The boot drive's is first. The first of these that fits:
   1. A PCI controller, IDE or SCSI, by its name in the PCI list. A drive that isn't on a
