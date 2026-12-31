@@ -205,7 +205,7 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
 - **Flex BIOS is recognised**, from its header at F000:0000 or F000:8000, as
   `FlexBIOS v0.2` and its date, without the edition (`386/486`). Right in 86Box with its OPTi 495SX, SiS 471 and OPTi 391
   builds; the 286 edition's header is read the same way, not tried.
-- **The ROMs**, as segment, size and access time: `VGA BIOS: C000,32KB,1175ns`.
+- **The ROMs**, as segment, size and access time: `VGA BIOS: C000, 32KB, 1175ns`.
   The first ROM from C0000 to C7FFF is `VGA BIOS`. Others are `UserROM` below
   D0000 and `OptionROM` from there to EFFFF. `SYS BIOS` is always shown as
   `F000,64KB`; a part of it below F0000 isn't looked for. The time is for

@@ -112,8 +112,8 @@ static const char *rom_item(int i)
         s = !i && vga ? "VGA BIOS" : seg < 0xD000 ? "UserROM" : "OptionROM";
     }
     for (k = 12; k >= 0; k -= 4) o_c(hex[seg >> k & 15]);
-    o_c(','); if (len & 1) o_f(len * 5UL, 1); else o_u(len / 2); o_s("KB");
-    if (ns) { o_c(','); o_u(ns); o_s("ns"); }
+    o_s(", "); if (len & 1) o_f(len * 5UL, 1); else o_u(len / 2); o_s("KB");
+    if (ns) { o_s(", "); o_u(ns); o_s("ns"); }
     rom_no = i; rom_t = ns;
     return s;
 }
@@ -148,7 +148,7 @@ static void rom_put(int slot, int i, int no)
     for (s = o_buf; *s; s++) {
         if (commas == 2 && *s == ' ') { T(17); T(15); commas = 9; }
         T(*s);
-        if (*s == ',' && ++commas == 2) { T(17); T(6); }
+        if (*s == ' ' && s[-1] == ',' && ++commas == 2) { T(17); T(6); }
     }
     T(0);
     o_clear();
