@@ -1,6 +1,6 @@
 # SPEEDSYS
 
-**This fork holds SPEEDSYS 4.80 beta 1**, a modified version built on the 4.79 source below.
+**This fork holds SPEEDSYS 5.00**, a modified version built on the 4.79 source below.
 
 * [download.md](download.md): get the latest program
 * [CHANGES.md](CHANGES.md): what is new
