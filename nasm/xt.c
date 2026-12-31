@@ -339,8 +339,26 @@ static void mb_line(void) { if (m_ok) { o_mb_cache(); line("MB Cache"); } }
 static void emu_line(void);
 static void emu_id(void); static u8 emu_no;
 static void slow_lines(void);
+/* An EISA board says so at the end of its BIOS. The checks for old chipsets and VL-bus chips are not for it: its
+ * ports from 400h up, which an ISA board doesn't have, belong to the board and, slot by slot, to the cards */
+static int eisa(void) { return *(u32 __far *)MK_FP(0xF000, 0xFFD9) == 0x41534945UL; }
+/* The board's ID: three letters of 5 bits, the highest bit 0, then four hex digits. Only read. The spec has
+ * FFh written to the first port before, to see if a slot is empty; for the board that isn't needed */
+static void eisa_line(void)
+{
+    static const char hex[] = "0123456789ABCDEF"; u8 id[4]; u16 w; int i;
+    if (!eisa()) return;
+    for (i = 0; i < 4; i++) id[i] = (u8)inp(0xC80 + i);
+    w = (u16)id[0] << 8 | id[1];
+    for (i = 10; i >= 0; i -= 5) if (!(w >> i & 31) || (w >> i & 31) > 26) return;
+    if (w & 0x8000) return;
+    for (i = 10; i >= 0; i -= 5) o_c(64 + (w >> i & 31));     /* 1 is A */
+    for (i = 2; i < 4; i++) { o_c(hex[id[i] >> 4]); o_c(hex[id[i] & 15]); }
+    line("EISA board ID");
+}
 static void note_lines(void)
 {
+    l_slot = SL_EISA; eisa_line();
     l_slot = SL_EMU; emu_line();
     l_slot = SL_BUGS;
     if (X->c_bugs) { o_s(X->c_bugs & 1 ? "FDIV, F00F" : "F00F"); line("CPU bugs"); }
@@ -484,9 +502,6 @@ static int micro_channel(void)
     r.ax = 0xC000; a_int(0x15, &r);
     return !(r.fl & 1) && !(r.ax >> 8) && *(u8 __far *)MK_FP(r.es, r.bx + 5) & 2;
 }
-/* An EISA board says so at the end of its BIOS. The checks for old chipsets and VL-bus chips are not for it: its
- * ports from 400h up, which an ISA board doesn't have, belong to the board and, slot by slot, to the cards */
-static int eisa(void) { return *(u32 __far *)MK_FP(0xF000, 0xFFD9) == 0x41534945UL; }
 static void chip_id(void)
 {
     int pci = X->chip[0];

@@ -45,6 +45,7 @@ change, how to build it, and what was tested on which machines.
 - "MB Cache" is used for cache on the system board
 - Memory timing for ROMs and caches
 - Chipset names for 386 and 486 boards without PCI
+- The mainboard's ID on EISA boards
 - ROM list: segment, size and access time
 - The BIOS line is no longer missing with MR BIOS, and Flex BIOS is recognised
 

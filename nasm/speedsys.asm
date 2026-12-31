@@ -32,6 +32,7 @@ CacheMissCor       equ 64/4
 %define SL_MEM   14
 %define SL_BUS   15
 %define SL_MGR   16
+%define SL_EISA  17
 %define SL_VIDEO 20
 %define SL_DRV   28
 %define SL_CTL   44
@@ -561,7 +562,7 @@ BoxMark            dw 0                 ; what follows is replaced if it changes
 BoxLimit           dw 286               ; the boxes end above this line
 BoxGap             dw 0
 XtBoxCpu           db 0,1,2,3,4,5,6,SL_BUGS,0FFh
-XtBoxBoard         db SL_BOARD,SL_BIOS,SL_CHIP,SL_OS,SL_EMU,SL_CACHE,SL_MEM,SL_BUS,SL_MGR,0FFh
+XtBoxBoard         db SL_BOARD,SL_EISA,SL_BIOS,SL_CHIP,SL_OS,SL_EMU,SL_CACHE,SL_MEM,SL_BUS,SL_MGR,0FFh
 XtBoxVideo         db 20,21,22,23,24,25,26,27,0FFh
 XtBoxRoms          db 52,53,54,55,56,57,58,59,0FFh
                    align 2, db 0

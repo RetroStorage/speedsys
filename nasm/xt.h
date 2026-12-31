@@ -87,6 +87,7 @@ struct xt {
 #define SL_BUGS  7
 #define SL_EMU   12
 #define SL_MGR   16
+#define SL_EISA  17
 #define SL_DRV   28
 #define SL_CTL   44
 #define SL_ROM   52                 /* to 59 */
