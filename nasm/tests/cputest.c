@@ -88,6 +88,8 @@ static const struct cpu t[] = {
  {"Intel Core 2|64/4096/0|7.00 Merom/Conroe (65 nm)", "GenuineIntel",10,0x6F6,0xBFEBFBFFUL,1866, "Genuine Intel(R) CPU  @ 1.86GHz",1,0,4096,0, {64,4096}, 0x198,0x0700,0x700, 4},
  {"Intel Pentium 4 3.00GHz|0/1024/0|15.00 Prescott (0.09)", "GenuineIntel",5,0xF41,0xBFEBFBFFUL,3000, "              Intel(R) Pentium(R) 4 CPU 3.00GHz",1,0,1024,0, {16,1024}, 0x2C,0x0F000000UL,0, 4},
  {"AMD Duron|128/64/0|0.00 ", "AuthenticAMD",1,0x681,0x383FBFFUL,1600, "AMD Duron(tm)",64,64,64,0, {0}, 0,0,0, 4},
+ {"AMD Athlon 64 X2 5600+|128/1024/0|14.00 K8, rev. F", "AuthenticAMD",1,0x40F32UL,0x78BFBFFUL,2813, "AMD Athlon(tm) 64 X2 Dual Core Processor 5600+",64,64,1024,0, {0}, 0xC0010042UL,0x14,0, 4},
+ {"AMD Turion 64 X2 Mobile TL-60|128/512/0|10.00 K8, rev. G", "AuthenticAMD",1,0x60F81UL,0x78BFBFFUL,2000, "AMD Turion(tm) 64 X2 Mobile Technology TL-60",64,64,512,0, {0}, 0xC0010042UL,0x0C,0, 4},
  {"AMD Athlon 64 3200+|128/512/0|10.00 K8, rev. E", "AuthenticAMD",1,0x20FF0UL,0x78BFBFFUL,2000, "AMD Athlon(tm) 64 Processor 3200+",64,64,512,0, {0}, 0xC0010042UL,0x0C,0, 4},
  {"AMD Phenom II X4 955|128/512/6144|16.00 Deneb (45 nm)", "AuthenticAMD",5,0x100F42UL,0x178BFBFFUL,3200, "AMD Phenom(tm) II X4 955 Processor",64,64,512,12, {0}, 0xC0010064UL,0x10,0, 4},
  {"AMD K10|128/512/2048|0.00 Barcelona (65 nm)", "AuthenticAMD",5,0x100F22UL,0x178BFBFFUL,2300, "AMD Engineering Sample",64,64,512,4, {0}, 0,0,0, 4},

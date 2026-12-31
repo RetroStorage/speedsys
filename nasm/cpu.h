@@ -23,9 +23,12 @@ static int has(const char *s, const char *t)
 }
 static int near_mhz(u16 mhz) { u32 m = mhz * 100UL, d = m / 50; return X->c_mhz + d >= m && X->c_mhz <= m + d; }     /* 2 % */
 
-/* The name the CPU gives itself, less the parts that say nothing */
+/* The name the CPU gives itself, less the parts that say nothing. In the processor's box
+ * a line has room for 32 characters, or 24 and the clock: a longer name loses more words,
+ * and if it still is too long SPEEDSYS leaves out the clock (XtNameLong) */
 static void brand(void)
 {
+    static const char *const cut2[] = {" dual core", " dual-core", "dual core ", "dual-core ", " quad-core", "quad-core ", " technology", 0};
     static const char *const cut[] = {"(tm)", "(r)", " cpu", " processor", 0};
     static char raw[49]; const char *p; int i, k, n = 0;
     c_brand[0] = 0;
@@ -41,6 +44,12 @@ static void brand(void)
     }
     while (n && c_brand[n - 1] == ' ') n--;
     c_brand[n] = 0;
+    for (i = 0; n > 24 && cut2[i]; i++) for (p = c_brand; *p; p++) {
+        for (k = 0; cut2[i][k] && (p[k] | 32) == cut2[i][k]; k++) ;
+        if (cut2[i][k]) continue;
+        n -= k; memmove((char *)p, p + k, strlen(p + k) + 1); break;
+    }
+    if (n > 32) c_brand[32] = 0;
 }
 
 /* ---- without CPUID ---- */

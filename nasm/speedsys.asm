@@ -1942,7 +1942,7 @@ SEGMENT Cseg public class=CODE align=256
           extern EnDisSPDAccessOnP4B,EnDisSPDAccessOnA7A
           extern UnpackPCIString,GetSiSSPDByte,GetSiSSPDByte2,NonZeroPrn
           extern CorrectSPDSpeedToStd,CorrectDDRSPDSpeedToStd
-          extern CheckMSCDEX,GetCorrectFrec,CorrectDMIFSB
+          extern CheckMSCDEX,GetCorrectFrec,CorrectDMIFSB,LaterP6
           extern Wait3SecKeyWaiting
           extern CorrectDMIMainBoardName,GetBlockSizeForTesting
           extern MesagesFrame,GetATABlockSize,SetATABlockSize
@@ -2812,6 +2812,11 @@ NoBig50:
           jnz     NotIntelProcesorForRDMSR
           cmp     byte [CPUfamily],6
           jnz     short NotIntelP6ProcesorForRDMSR
+          call    LaterP6
+          jnc     short XtOldP6
+          call    GetMicrocodeRev
+          jmp     NotIntelProcesorForRDMSR
+XtOldP6:
           cmp     byte [CPUmodel],3
           jb      short NotIntelP6ProcesorForRDMSR
           jz      short CanNotDetectPlatformID
@@ -6570,6 +6575,8 @@ NoExtendedFamForRepPlatformID:
           jmp     short PlatformIDNotSupport
 
 DetectP6FamForRepPlatformID:
+          call    LaterP6
+          jc      PlatformIDNotSupport
           mov     si,MesRepSlot1
           or      al,al
           jz      short PrnDetectRepPlatformID
@@ -10126,6 +10133,16 @@ OriginalFreqDetected:
           mov     cx,5
           call    BinToAscDec
           call    NZInMes
+          cmp     byte [XT_cname],0
+          je      short XtNameFits
+          xor     di,di                 ; no room for it after a name of over 24
+XtNameLong:
+          inc     di
+          cmp     byte [XT_cname+di],0
+          jne     short XtNameLong
+          cmp     di,24
+          ja      short NotNidedRepCPUFrecuency
+XtNameFits:
           mov     si,Hastota
           call    ColorStr6x8
 NotNidedRepCPUFrecuency:
@@ -11642,9 +11659,19 @@ NotMMXCPUForCacheSpeed:
           cmp     byte [CPUmodel],6
           jb      short NotIntelCPUForDetectCacheSize
 
-          mov     dx,[DataCacheL1]
-          or      dx,[CacheL2]
-          or      dx,[CacheL3]
+          xor     dx,dx                 ; one bit for each cache: 6 MB is the 4 MB block
+          bsr     cx,[DataCacheL1]
+          jz      short XtNoBitL1
+          bts     dx,cx
+XtNoBitL1:
+          bsr     cx,[CacheL2]
+          jz      short XtNoBitL2
+          bts     dx,cx
+XtNoBitL2:
+          bsr     cx,[CacheL3]
+          jz      short XtNoBitL3
+          bts     dx,cx
+XtNoBitL3:
           or      dx,dx
           jz      NotIntelCPUForDetectCacheSize
           mov     cx,1
@@ -12449,7 +12476,7 @@ GetOriginalIntelClock:
           mov     bx,100
 
           cmp     byte [CPUmodel],2
-          jb      short OrigExternalClockDetected
+          jb      OrigExternalClockDetected
           jz      short IntelP4ProcesorForOriginalClock
 
           jmp     NotIntelCPUForOriginalClock
@@ -12477,6 +12504,8 @@ P4OriginalClockDetected:
           jmp     short OrigExternalClockDetected
 
 P6FamilyForOriginalClock:
+          call    LaterP6
+          jc      NotIntelCPUForOriginalClock
           mov     eax,[MSR0000002A]
           test    eax,80000000h
           jnz     short P6OriginalClockDetected

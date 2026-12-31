@@ -311,6 +311,7 @@ static int p_all(int pts, int names, int fine)
     p_ctrl();
     p_emu();
     g = ct_kind; i = ct_no; p_more(pts / 2, names); ct_kind = (u8)g; ct_no = (u8)i;
+    g = X->c_feat & 0x10 && X->c_mhz; b_put(g, 1); if (g) b_num(X->c_mhz);    /* Speed via TSC */
     while (pk_n & 7) b_put(0, 1);
     c = crc32(pk, pk_n >> 3); b_put(c, 32);
     /* two bytes make three characters, the first counts least; a byte left over makes two */

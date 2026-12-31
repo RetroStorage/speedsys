@@ -149,9 +149,9 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   - Seen in 86Box. The DOSBox check was only run by itself in DOSBox-X, as SPEEDSYS doesn't get through its tests
     there (4.79 neither). The others only in `tests/cputest.sh emutest`, with names from their sources.
   - It is no proof of a real PC if nothing is found.
-- **Drive bar:** six scales, to 350, 1,400, 2,800, 11,200, 112,000 and 350,000 (`SkaleHDD`). Before, the bar was full from about 1,400 on. On the
+- **Drive bar:** six scales, to 350, 1,400, 2,800, 11,200, 112,000 and 1,000,000 (`SkaleHDD`). Before, the bar was full from about 1,400 on. The marks on the
   last two are **estimates, not measurements**. The index is KB/s x 0.3467 / random access time in ms. The speeds are what
-  DOS should get from a fast SSD through the BIOS, in pieces of 32 KB with 0.12 to 0.3 ms lost for each, not the interface's own:
+  DOS should get from a fast SSD through the BIOS, in pieces of 32 KB with 0.12 to 0.3 ms lost for each, not the interface's own. SATA300's is about the most the interface can do:
 
   | Mark | Linear read | Random access | Index |
   |---|---|---|---|
@@ -159,9 +159,10 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   | UDMA66 Limit | 38 MB/s | 0.36 ms | 37,000 |
   | 33MHz PCI Limit | | | 85,000 |
   | SATA150 Limit | 74 MB/s | 0.25 ms | 105,000 |
-  | SATA300 Limit | 117 MB/s | 0.20 ms | 210,000 |
+  | SATA300 Limit | 280 MB/s | 0.16 ms | 620,000 |
 
-  Measured, for comparison: a 250 GB drive of `reports/archive/EVO840.TXT` on an Athlon XP, 49.1 MB/s, 0.33 ms, 52,865. The website has the same in `marks.js`.
+  Measured, for comparison: a 250 GB drive of `reports/archive/EVO840.TXT` on an Athlon XP, 49.1 MB/s, 0.33 ms, 52,865. The same size of drive on the
+  SATA300 port of a Core 2 board, `WOLFDALE.TXT`: 135.8 MB/s, 0.16 ms, 301,360. The SATA300 mark is above that. The website has the same in `marks.js`.
 - **More disk tests:** sequential reads of 1, 8 and 63 sectors at a time, and
   random 4 KB reads. They only read.
 - **Chipsets of 386 and 486 boards without PCI**, as `Chipset : OPTi 82C495`.
@@ -378,6 +379,7 @@ video speeds, and the memory curves' extra sizes were at the end. `speedsys-code
 | Number of the BIOS drive tested | 3 bits |
 | Storage controllers: how many; for each what it is, as for the boot drive's above; for each of its drives a 1, its place (0 to 7 a BIOS drive, 8 to 15 the ports' P:M, P:S, S:M ... Q:S), from place 8 up 0 `ATAdevice`, 1 `CD-ROM`, 2 `ATAPI`, and what its line on the screen has after the label (nothing for the tested drive); then a 0 | 3 bits; as above; 1, 4, 2 bits, text; 1 bit |
 | Track-to-track seek graph: points; if not 0, time in 0.01 ms | num; curve |
+| Speed via TSC: whether there is one; if so 0.01 MHz. Not in codes before 2026-12-31's last build | 1 bit; num |
 
 ## Memory
 

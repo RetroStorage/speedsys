@@ -21,7 +21,7 @@ SEGMENT Dseg public class=DATA align=256
 
           extern MultiTask,ReportDataSeg,CounterRepBuf,RepStrCounter
           extern FileHandle,EndProgram,SkaleProc
-          extern BrandID,CPUstepping,CPUmodel,CPUfamily
+          extern BrandID,IntelExtendedModel,CPUstepping,CPUmodel,CPUfamily
           extern CPUtype,RegEDXCPUIDlevel2,ClockRatio
           extern DataCacheL1,CacheL1,CacheL2,CacheL3
           extern SPDSocket,BaseAdrSMBus,NumByteSPD,IntelExtendedFamily
@@ -98,13 +98,17 @@ CPUpII450          db 18,'PentiumII-450',0
 CPUK62266          db 18,'K6-2-266',0
 CPUK63500          db 18,'K6-III-500',0
 CPUAthlon600       db 18,'Athlon-600',0
-CPUDuron600        db 18,'Duron-600',0
-CPUpIII600         db 18,'PentiumIII-600',0
 CPUpIII933         db 18,'PentiumIII-933',0
 CPUAthlon800       db 18,'Athlon-800',0
 CPUAthlon1400      db 18,'Athlon-1400',0
-CPUAthlon2000      db 18,'Athlon-2000',0
-CPUP42400          db 18,'Pentium4-2400',0
+CPUCore2E8400      db 18,'Core2-E8400',0
+CPUP42800          db 18,'P4-2800',0
+CPUA643200         db 18,'Athlon64-3200+',0
+CPUA64FX57         db 18,'Athlon64-FX57',0
+CPUi7980X          db 18,'i7-980X',0
+CPUi72600K         db 18,'i7-2600K',0
+CPUi74790K         db 18,'i7-4790K',0
+CPUP42400          db 18,'P4-2400',0
 
 HDDWDC21600        db 18,'WDCAC31600H(1.51',32,31,'GB)',30,0
 HDDQFBEX32Asm      db 18,31,'QFB EX3.2A(3',32,31,'GB)',30,0
@@ -122,7 +126,7 @@ HDDSHD3062A        db 18,'SHD3062(115',32,31,'MB)',30,0
 HDDPLS31274A       db 18,'PLS31274A(1.18',32,31,'GB)',30,0
 HDDMaxtor90651U2   db 18,'Maxtor 90651U2(6.00',32,31,'GB)',30,0
 HDDMaxtor6L040J2   db 18,'Maxtor D740X(37.28',32,31,'GB)',30,0
-HDDSkales          dw 1,4,8,32,320,1000
+HDDSkales          dw 1,4,8,32,320,2857
 HDDLimit33         db 18,'UDMA33 Limit',0             ; estimates, see README.md
 HDDLimit66         db 18,'UDMA66 Limit',0
 HDDLimitPCI        db 18,'33MHz PCI Limit',0
@@ -2690,21 +2694,27 @@ DownUgolGo:
           global SkaleHDD,Skale,PrintSravnenieCPU,PrintSravnenieHDD,PrintSravnenieCD
 
 Skale:                                  ;Выбор масштаба 1:1, 1:4 или 1:16 по макс. значению
-          mov     cx,2
+          mov     cx,3                  ; The scales end at 700, 2800, 11200 and 22400 for the processor
           mov     byte [SkaleProc],1
 NextLoopSkaleProc:
           cmp     ax,335
           jb      short PrnScale
-          shr     ax,2
+          shr     ax,1
           inc     byte [SkaleProc]
+          cmp     cx,1                  ; the last one is twice the one before, the others 4 times
+          je      short SkaleTwice
+          shr     ax,1
+SkaleTwice:
           loop    NextLoopSkaleProc
+          cmp     ax,350                ; full only beyond its end
+          jb      short PrnScale
           mov     ax,350
 PrnScale:
           ret
 ; ENDP Skale
 
 SkaleHDD:                               ; eax: drive speed index -> ax: dots of the bar, SkaleProc 1-6.
-          push    ebx                   ; The scales end at 350, 1400, 2800, 11200, 112000 and 350000
+          push    ebx                   ; The scales end at 350, 1400, 2800, 11200, 112000 and 1000000
           push    ecx
           push    edx
           push    si
@@ -2817,87 +2827,141 @@ Not1x1CPU:
           cmp     byte [SkaleProc],2
           jnz     Not1x4CPU
 
-          mov     ax,716/2/4
-          mov     cx,122Bh
-          mov     si,CPUDuron600        ;716%
-          call    DownUgol
-
-          mov     ax,1084/2/4
-          mov     cx,192Ah
-          mov     si,CPUpIII933         ;1084%
-          call    DownUgol
-
-          mov     ax,351/2/4
-          mov     cx,0A2Ah
-          mov     si,CPUpII300          ;351
-          call    DownUgol
-
-          mov     ax,1377/2/4
-          mov     cx,2025h
-          mov     si,CPUCeleron1200     ;1377
-          call    UpUgol
-
-          mov     ax,966/2/4
-          mov     cx,1726h
-          mov     si,CPUAthlon800       ;966
-          call    UpUgol
-
-          mov     ax,1669/2/4
-          mov     cx,2626h
-          mov     si,CPUAthlon1400      ;1669
-          call    UpUgol
-
-          mov     ax,692/2/4
-          mov     cx,0F25h
-          mov     si,CPUpIII600         ;692
+          mov     ax,100/2/4
+          mov     cx,00525h
+          mov     si,CPUp54c133
           call    UpUgol
 
           mov     ax,178/2/4
-          mov     cx,0325h
-          mov     si,CPUp55c233         ;178%
+          mov     cx,00726h
+          mov     si,CPUp55c233
           call    UpUgol
 
-          mov     ax,100/2/4
-          mov     cx,052Bh
-          mov     si,CPUp54c133         ;100%
-          call    DownUgol
-
-          mov     ax,2340/2/4
-          mov     cx,2E2Ah
-          mov     si,CPUAthlon2000      ;2340%
-          call    DownUgol
-
-          mov     ax,1884/2/4
-          mov     cx,2A2Bh
-          mov     si,CPUP42400          ;1885%
+          mov     ax,351/2/4
+          mov     cx,00A2Bh
+          mov     si,CPUpII300
           call    DownUgol
 
           mov     ax,518/2/4
-          mov     cx,0726h
-          mov     si,CPUpII450          ;518
-          call    UpUgol
-          ret
-Not1x4CPU:
-
-          mov     ax,1669/2/16
-          mov     cx,0C2Ah
-          mov     si,CPUAthlon1400
-          call    DownUgol
-
-          mov     ax,518/2/16
-          mov     cx,062Bh
+          mov     cx,00E2Ah
           mov     si,CPUpII450
           call    DownUgol
 
-          mov     ax,1377/2/16
-          mov     cx,0A26h
-          mov     si,CPUCeleron1200     ;1377
+          mov     ax,966/2/4
+          mov     cx,01725h
+          mov     si,CPUAthlon800
           call    UpUgol
 
-          mov     ax,307/2/16
-          mov     cx,0425h
-          mov     si,CPUK62266          ;307% /16
+          mov     ax,1084/2/4
+          mov     cx,01A26h
+          mov     si,CPUpIII933
           call    UpUgol
+
+          mov     ax,1377/2/4
+          mov     cx,0202Bh
+          mov     si,CPUCeleron1200
+          call    DownUgol
+
+          mov     ax,1669/2/4
+          mov     cx,0262Ah
+          mov     si,CPUAthlon1400
+          call    DownUgol
+
+          mov     ax,1884/2/4
+          mov     cx,02A25h
+          mov     si,CPUP42400
+          call    UpUgol
+
+          mov     ax,2000/2/4
+          mov     cx,02D26h
+          mov     si,CPUP42800
+          call    UpUgol
+
+          mov     ax,2500/2/4
+          mov     cx,02E2Bh
+          mov     si,CPUA643200
+          call    DownUgol
+          ret
+Not1x4CPU:
+          cmp     byte [SkaleProc],3
+          jnz     Not1x16CPU
+
+          mov     ax,307/2/16
+          mov     cx,00525h
+          mov     si,CPUK62266
+          call    UpUgol
+
+          mov     ax,1377/2/16
+          mov     cx,00A2Bh
+          mov     si,CPUCeleron1200
+          call    DownUgol
+
+          mov     ax,2000/2/16
+          mov     cx,00C2Ah
+          mov     si,CPUP42800
+          call    DownUgol
+
+          mov     ax,2500/2/16
+          mov     cx,01025h
+          mov     si,CPUA643200
+          call    UpUgol
+
+          mov     ax,3900/2/16
+          mov     cx,01726h
+          mov     si,CPUA64FX57
+          call    UpUgol
+
+          mov     ax,5150/2/16
+          mov     cx,01E2Bh
+          mov     si,CPUCore2E8400
+          call    DownUgol
+
+          mov     ax,7150/2/16
+          mov     cx,0282Ah
+          mov     si,CPUi7980X
+          call    DownUgol
+
+          mov     ax,8500/2/16
+          mov     cx,02F25h
+          mov     si,CPUi72600K
+          call    UpUgol
+
+          mov     ax,11000/2/16
+          mov     cx,03426h
+          mov     si,CPUi74790K
+          call    UpUgol
+          ret
+Not1x16CPU:
+
+          mov     ax,2000/2/32
+          mov     cx,00826h
+          mov     si,CPUP42800
+          call    UpUgol
+
+          mov     ax,3900/2/32
+          mov     cx,00D2Bh
+          mov     si,CPUA64FX57
+          call    DownUgol
+
+          mov     ax,5150/2/32
+          mov     cx,0112Ah
+          mov     si,CPUCore2E8400
+          call    DownUgol
+
+          mov     ax,7150/2/32
+          mov     cx,01625h
+          mov     si,CPUi7980X
+          call    UpUgol
+
+          mov     ax,8500/2/32
+          mov     cx,01926h
+          mov     si,CPUi72600K
+          call    UpUgol
+
+          mov     ax,11000/2/32
+          mov     cx,0202Bh
+          mov     si,CPUi74790K
+          call    DownUgol
           ret
 ; ENDP PrintSravnenieCPU
 
@@ -3081,29 +3145,29 @@ Not1x32HDD:
 
           ret
 Not1x320HDD:
-          mov     ax,20
-          mov     cx,0732h
-          mov     si,HDDLimit33         ;20000/1000
+          mov     ax,7
+          mov     cx,0432h
+          mov     si,HDDLimit33         ;20000/2857
           call    UpUgol
 
-          mov     ax,37
-          mov     cx,0A38h
-          mov     si,HDDLimit66         ;37000/1000
+          mov     ax,12
+          mov     cx,0538h
+          mov     si,HDDLimit66         ;37000/2857
           call    DownUgol
 
-          mov     ax,85
-          mov     cx,1233h
-          mov     si,HDDLimitPCI        ;85000/1000
+          mov     ax,29
+          mov     cx,0833h
+          mov     si,HDDLimitPCI        ;85000/2857
           call    UpUgol
 
-          mov     ax,105
-          mov     cx,1537h
-          mov     si,HDDLimit150        ;105000/1000
+          mov     ax,36
+          mov     cx,0937h
+          mov     si,HDDLimit150        ;105000/2857
           call    DownUgol
 
-          mov     ax,210
+          mov     ax,217
           mov     cx,2733h
-          mov     si,HDDLimit300        ;210000/1000
+          mov     si,HDDLimit300        ;620000/2857
           call    UpUgol
           ret
 ; ENDP PrintSravnenieHDD
@@ -3502,6 +3566,26 @@ DetectedAMDCodeName:
           ret
 ; ENDP DetectAMDCodeName
 
+          global LaterP6
+; Carry if this is Intel's family 6, but newer than the Pentium III. Those have a high
+; half of the model number, or 9 and from 12 on: MSR 2Ah and 17h mean something else there,
+; and cpu.h knows their multiplier.
+LaterP6:
+          cmp     byte [CPUfamily],6
+          jne     short .no
+          cmp     byte [IntelExtendedModel],0
+          jne     short .yes
+          cmp     byte [CPUmodel],9
+          je      short .yes
+          cmp     byte [CPUmodel],0Ch
+          jae     short .yes
+.no:
+          clc
+          ret
+.yes:
+          stc
+          ret
+
           global GetIntelClockRatio,GetK6ClockRatio,GetK7ClockRatio,GetCyrixIIIClockRatio,GetSamuelClockRatio
 
 GetIntelClockRatio:
@@ -3541,6 +3625,8 @@ IntelP4NortwoodProcesorForGetClockMult:
 NotIntelP4ProcesorForGetClockMult:
           cmp     byte [CPUfamily],06h
           jnz     NotIntelP6Core
+          call    LaterP6
+          jc      NotIntelP6Core
           shr     eax,22
           cmp     byte [CPUmodel],8
           jb      short GetOldMultiplier
@@ -3794,7 +3880,7 @@ GetSamuelClockRatio:
           jnz     short NotSamuel2Detected
           mov     bx,1000
           cmp     al,0011b
-          jz      short DetectSamuelClockRatio
+          jz      DetectSamuelClockRatio
           mov     bx,1100
           cmp     al,0111b
           jz      short DetectSamuelClockRatio
@@ -5049,6 +5135,18 @@ GoToDetectNextIntelCS:
           cmp     dl,89h
           jz      DetectCacheL3
 
+          cmp     byte [CPUfamily],6    ; Core 2. On a Pentium 4 49h is an L3
+          jne     short NoCore2Cache
+          cmp     dl,49h
+          jz      DetectCacheL2
+          mov     ax,3072
+          cmp     dl,48h
+          jz      DetectCacheL2
+          mov     ax,6144
+          cmp     dl,4Eh
+          jz      DetectCacheL2
+NoCore2Cache:
+
           mov     ax,8192
           cmp     dl,8Ah
           jz      DetectCacheL3
@@ -6095,8 +6193,12 @@ NotNidedIncForHDDSizeInGB:
 
 CalcResMem:
           mov     ebx,100
-          mul     ebx
-          shr     eax,10
+          mul     ebx                   ; more than 32 bits from 42 GB/s on: the caches of a Core i7
+          shrd    eax,edx,10
+          cmp     eax,9999999           ; the numbers have room for 99999.99
+          jbe     short ResMemFits
+          mov     eax,9999999
+ResMemFits:
           mov     cx,5
           ret
 ; ENDP CalcResMem

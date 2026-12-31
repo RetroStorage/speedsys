@@ -257,7 +257,11 @@
     /* What codes before 2026-12-30's last build do not have: null there, as when not known */
     r.videoMemory = r.videoPci = r.videoName = r.controllers = null;
     for (const o of r.optionRoms) o.name = '';
-    if (body.length * 8 - b.p >= 1 && b.get(1)) more(b, r);
+    r.cpu.tscMHz = null;                                            /* the screen's Speed via TSC; not in codes before 2026-12-31's last build */
+    if (body.length * 8 - b.p >= 1 && b.get(1)) {
+      more(b, r);
+      if (body.length * 8 - b.p >= 1 && b.get(1)) r.cpu.tscMHz = b.num() / 100;
+    }
     if (body.length * 8 - b.p > 7) throw new Error('The code is longer than its contents');
     return r;
   }

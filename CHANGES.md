@@ -28,6 +28,12 @@ change, how to build it, and what was tested on which machines.
 - No longer reads a Cyrix register that TI's 486SXL and SXLC don't have. The chipset gets it instead,
   and some boards hang. The new option `NC` leaves out all checks of Cyrix CPU and chipset registers
 - A 386SX is no longer called a 386DX
+- A Core 2 is no longer taken for a Pentium III, which gave an E8400 700 MHz, x 7.0 and Slot 1
+- The memory test shows the L2 cache of a Core 2 with 3, 4 or 6 MB
+- The processor bar has marks for a Pentium 4 2800, Athlon 64 3200+ and FX-57, Core 2 Duo E8400, Core i7-980X,
+  i7-2600K and i7-4790K, and a scale to 22,400. It is no longer full for everything from an index of 2,680 on
+- Memory and cache speeds from 42 GB/s on, as of a Core i7, no longer wrap round to a wrong small number
+- Long processor names stay in their box: "Dual Core" and the like go, and if that isn't enough the clock, which is two lines below
 - An Athlon's multiplier is no longer read 8 too high (14.0 for 6.0), which gave a bus clock no
   Athlon has
 - Clock multiplier for chips without a time stamp counter; `x~` means estimated
@@ -82,7 +88,7 @@ change, how to build it, and what was tested on which machines.
 - Verify and linear read speeds that mean nothing are shown as "Invalid"
 - Drive index uses the linear read speed instead of verify so scores are lower than before
 - Drive index > 10,000 is no longer cut off
-- The drive bar has larger scales, up to an index of 350,000, with estimated limits of UDMA33, UDMA66, 33 MHz PCI, SATA150 and SATA300
+- The drive bar has larger scales, up to an index of 1,000,000, with estimated limits of UDMA33, UDMA66, 33 MHz PCI, SATA150 and SATA300
 - Some drives' PIO mode was shown one too high
 - More drives are matched to their IDE port, and so get a name and ATA times
 
