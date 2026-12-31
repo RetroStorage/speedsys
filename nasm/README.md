@@ -158,7 +158,7 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   | UDMA33 Limit | 23 MB/s | 0.40 ms | 20,000 |
   | UDMA66 Limit | 38 MB/s | 0.36 ms | 37,000 |
   | 33MHz PCI Limit | | | 85,000 |
-  | Fast SSD @ SATA150 | 74 MB/s | 0.25 ms | 105,000 |
+  | SATA150 Limit | 74 MB/s | 0.25 ms | 105,000 |
   | SATA300 Limit | 117 MB/s | 0.20 ms | 210,000 |
 
   Measured, for comparison: a 250 GB drive of `reports/archive/EVO840.TXT` on an Athlon XP, 49.1 MB/s, 0.33 ms, 52,865. The website has the same in `marks.js`.

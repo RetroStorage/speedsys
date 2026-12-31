@@ -126,7 +126,7 @@ HDDSkales          dw 1,4,8,32,320,1000
 HDDLimit33         db 18,'UDMA33 Limit',0             ; estimates, see README.md
 HDDLimit66         db 18,'UDMA66 Limit',0
 HDDLimitPCI        db 18,'33MHz PCI Limit',0
-HDDFast150         db 18,'Fast SSD @ SATA150',0
+HDDLimit150        db 18,'SATA150 Limit',0
 HDDLimit300        db 18,'SATA300 Limit',0
 
 CDP584             db 18,'Matsushita CR-584 12X',0
@@ -3075,8 +3075,8 @@ Not1x32HDD:
           call    UpUgol
 
           mov     ax,328
-          mov     cx,2937h
-          mov     si,HDDFast150         ;105000/320
+          mov     cx,2E37h
+          mov     si,HDDLimit150        ;105000/320
           call    DownUgol
 
           ret
@@ -3098,7 +3098,7 @@ Not1x320HDD:
 
           mov     ax,105
           mov     cx,1537h
-          mov     si,HDDFast150         ;105000/1000
+          mov     si,HDDLimit150        ;105000/1000
           call    DownUgol
 
           mov     ax,210
