@@ -4,7 +4,7 @@
 
 This link always gets the latest version, now 5.00 (December 31, 2026).
 
-- It is one file, 302 KB, and fits on any floppy from 360 KB up.
+- It is one file, 303 KB, and fits on any floppy from 360 KB up.
 - It needs a 386 or later, VGA and DOS. Start it without EMM386 or Windows.
 - After the tests, `R` saves a report and `Q` shows a QR code that opens the results
   on [dbcc.net](https://dbcc.net).
