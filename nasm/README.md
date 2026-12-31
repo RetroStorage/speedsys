@@ -158,7 +158,7 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   what the BIOS text says. With a `?` it is from the registers alone, and
   `OPTi 82C391/493/495?` means they can't be told apart that way. No line: not
   recognised. The test only selects and reads registers, never writes one. It is
-  left out in V86 mode and on Micro Channel machines, and tries the ports of
+  left out in V86 mode and on Micro Channel and EISA machines, and tries the ports of
   VLSI, ACC and Headland only if the BIOS names one of them.
   An OPTi with more registers than expected gets the name its BIOS gives, and
   the report lists those registers (`More OPTi regs.`).
@@ -180,7 +180,7 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   The report has it as `VLB IDE` if no drive is on it.
   The checks are VLBPIO's. They write to ports and put back what was there, so
   they are left out on a Pentium (but not a Pentium OverDrive), in V86 mode, on
-  Micro Channel, and where the ports are copies of the interrupt controller's.
+  Micro Channel and EISA (some of the ports are an EISA card's there), and where the ports are copies of the interrupt controller's.
   - Not looked for: Holtek HT-6560A/B and SiS 83C601/611. Their checks change the
     timing, so the disk results would be wrong and the PC slower until a reset.
   - A Winbond W83759A is found at its `x1B0h`-type addresses, not at `x130h`:

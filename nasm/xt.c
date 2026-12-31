@@ -484,12 +484,15 @@ static int micro_channel(void)
     r.ax = 0xC000; a_int(0x15, &r);
     return !(r.fl & 1) && !(r.ax >> 8) && *(u8 __far *)MK_FP(r.es, r.bx + 5) & 2;
 }
+/* An EISA board says so at the end of its BIOS. The checks for old chipsets and VL-bus chips are not for it: its
+ * ports from 400h up, which an ISA board doesn't have, belong to the board and, slot by slot, to the cards */
+static int eisa(void) { return *(u32 __far *)MK_FP(0xF000, 0xFFD9) == 0x41534945UL; }
 static void chip_id(void)
 {
     int pci = X->chip[0];
     X->chip[0] = 0;
     if (X->noprobe || a_v86() || pci && c_fam > 4) return;        /* a Pentium's chipset is a PCI device */
-    if (micro_channel()) return;
+    if (micro_channel() || eisa()) return;
     chip_find(pci, X->chip);
 }
 #include "pci.h"

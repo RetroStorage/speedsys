@@ -62,7 +62,8 @@ change, how to build it, and what was tested on which machines.
 - Controllers are labelled by kind: `IDE HBA1`, `SATA HBA1`, `SCSI HBA1`, or `Other HBA1` for RAID, NVMe and
   unknown ones. The report lists them all
 - ISA Plug and Play SCSI and IDE cards get the name they give themselves
-- VL-bus IDE chips of 386 and 486 boards are identified
+- VL-bus IDE chips of 386 and 486 boards are identified, but not on EISA boards, where the check could
+  write to a card's registers
 - A drive on a card whose BIOS stops at 504 MB is no longer listed twice, and Promise's caching
   cards are named, if they put their name before the drive's
 - A Promise DC420 no longer hangs in the search for a second drive

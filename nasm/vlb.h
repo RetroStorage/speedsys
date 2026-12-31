@@ -82,7 +82,7 @@ static int vl_find(void)
 static void vlb_id(void)
 {
     vl_id = 0;
-    if (c_v86 || c_fam > 4 && !(c_fam == 5 && c_mod == 3 && c_vend == V_INTEL) || micro_channel()) return;
+    if (c_v86 || c_fam > 4 && !(c_fam == 5 && c_mod == 3 && c_vend == V_INTEL) || micro_channel() || eisa()) return;
     vl_id = (u8)vl_find();
 }
 static void vlb_line(void) { if (vl_id) { o_s(vl_name[vl_id]); line("VLB IDE"); } }
