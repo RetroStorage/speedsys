@@ -322,7 +322,7 @@ static void o_isa(void) { if (r_isaest) o_c('~'); o_f(isa_mhz(r_isa), 2); o_s(" 
 static void o_clk(u32 c, int est) { if (est) o_c('~'); o_f(isa_mhz(c), 2); }
 static void bus_lines(void)
 {
-    if (r_isa) { o_isa(); if (r_isaest) o_s(", from the PCI clock"); line("ISA bus clock"); }
+    if (r_isa) { o_isa(); if (r_isaest) o_s(", as the chipset is set"); line("ISA bus clock"); }
     else if (r_isard) { o_s("not measured, read "); o_u(r_isard); o_s(" ns"); line("ISA bus clock"); }
     if (r_pci) { o_clk(r_pci, r_pcest); o_s(" MHz"); line("PCI bus clock"); }
     if (r_agp) { o_clk(r_agp, r_agest); o_s(" MHz"); line("AGP bus clock"); }

@@ -68,6 +68,18 @@ static void pc_intel(u8 __far *l, int n)
         r_isa = r_pci * (dev != 0x7110 && pc_reg(p, 0x68) >> 16 & 1 ? 3 : 4); r_isaest = 1;
     }
 }
+/* ALi's M1533 and M1543, one ID for both: register 42h, bits 0-2. 0 is half of 14.318 MHz, whatever PCI's clock
+ * is, 1 to 5 divide PCI's by 2 to 6 */
+static void pc_ali(u8 __far *l, int n)
+{
+    int i, k; u8 __far *p; u32 v;
+    for (i = 0, p = l; i < n; i++, p += X->pcilen) {
+        if (p[0] || *(u16 __far *)(p + 7) != 0x10B9 || *(u16 __far *)(p + 9) != 0x1533) continue;
+        v = pc_reg(p, 0x40); k = (int)(v >> 16) & 7;
+        if (!v || k > 5 || k && !r_pci) continue;
+        r_isa = k ? r_pci * (k + 1) : 13968; r_isaest = 1;
+    }
+}
 static u32 pc_time(u8 __far *p, u16 step, u32 top, u32 low, u32 lo, u32 hi)
 {
     u32 c; u16 port = pc_open(p);
@@ -99,7 +111,7 @@ static void bus_clocks(void)
         tries++;
         r_pci = pc_time(p, 600, 5200, 900, 2350, 4650);         /* 21.5 to 42.5 MHz */
     }
-    pc_intel(l, n);
+    pc_intel(l, n); pc_ali(l, n);
     if (agp < 0) return;
     r_agp = pc_time(l + agp * X->pcilen, 300, 2300, 450, 1110, 2100);
     /* the two clocks come from one divider, AGP's twice as fast; else it was the CPU's bus */

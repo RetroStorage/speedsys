@@ -38,7 +38,8 @@ change, how to build it, and what was tested on which machines.
 ## Mainboard
 
 - Estimated ISA, PCI and AGP bus clocks, shown only for a bus the board has.
-  On Intel's Pentium boards (PIIX, PIIX3, PIIX4) the ISA clock is worked out from the PCI clock: `~`
+  On Intel's Pentium boards (PIIX, PIIX3, PIIX4) and ALi's (M1533, M1543)
+  the ISA clock is worked out from the chipset's setting: `~`
 - Write speed of video memory in mode 13h, Mode X and VESA mode 101h
 - "L2" is now only for caches in the processor package
 - "MB Cache" is used for cache on the system board
