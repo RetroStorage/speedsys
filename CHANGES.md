@@ -82,7 +82,7 @@ change, how to build it, and what was tested on which machines.
 - Verify and linear read speeds that mean nothing are shown as "Invalid"
 - Drive index uses the linear read speed instead of verify so scores are lower than before
 - Drive index > 10,000 is no longer cut off
-- The drive bar has larger scales, up to an index of 448,000, with estimates for a fast SSD at UDMA33 to SATA600
+- The drive bar has larger scales, up to an index of 350,000, with estimated limits of UDMA33, UDMA66, 33 MHz PCI and SATA300
 - Some drives' PIO mode was shown one too high
 - More drives are matched to their IDE port, and so get a name and ATA times
 
