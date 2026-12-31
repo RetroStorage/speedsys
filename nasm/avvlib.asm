@@ -107,6 +107,7 @@ CPUA643200         db 18,'Athlon64-3200+',0
 CPUA64FX57         db 18,'Athlon64-FX57',0
 CPUi7980X          db 18,'i7-980X',0
 CPUi72600K         db 18,'i7-2600K',0
+CPUG3220           db 18,'Pentium G3220',0
 CPUi74790K         db 18,'i7-4790K',0
 CPUP42400          db 18,'P4-2400',0
 
@@ -2925,6 +2926,11 @@ Not1x4CPU:
           mov     cx,02F25h
           mov     si,CPUi72600K
           call    UpUgol
+
+          mov     ax,9500/2/16
+          mov     cx,02F2Bh
+          mov     si,CPUG3220
+          call    DownUgol
 
           mov     ax,11000/2/16
           mov     cx,03426h
