@@ -62,6 +62,9 @@ struct xt {
     unsigned long  v_kb, v_kbs;     /* video memory, KB, and its speed as the box has it, KB/s; 0 not known */
     unsigned short s_oem, boxes;    /* the video BIOS's name; BoxPtr, the boxes' lines by slot */
     unsigned char  match;           /* out: which of the eight is BIOS drive `drive', FFh not known */
+    unsigned short s_pnp, s_pname, s_pcards;        /* ISA Plug and Play, see ctrl.h: 8 storage devices of 8 bytes; offsets of the cards' names; how many cards */
+    unsigned short sata;            /* in, XT_LABEL: a bit for each controller whose name says SATA */
+    char hba[6][20];                /* out: "IDE HBA1     : " for the screen */
     unsigned char  noprobe;         /* in: NC on the command line: leave Cyrix's and the chipset's registers alone */
 };
 #pragma pack(pop)
@@ -78,6 +81,7 @@ struct xt {
 #define XT_MATCH 16                 /* which ATA drive a BIOS drive is; needs drive, ext, aport, asize: see match.h */
 #define XT_REP   9                  /* text for the report, a piece at a time; see report() */
 #define XT_READ  10                 /* checks the linear read speed; see read_check() */
+#define XT_LABEL 17                 /* the controllers' labels, once ctl has their names */
 #define XT_CTRL  12                 /* the drives' controllers; needs dport, hrow: see ctrl.h */
 /* The boxes on the left: a slot for each line, see XtBoxAll in speedsys.asm */
 #define SL_BUGS  7

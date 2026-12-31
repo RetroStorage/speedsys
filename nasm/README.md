@@ -162,16 +162,22 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   VLSI, ACC and Headland only if the BIOS names one of them.
   An OPTi with more registers than expected gets the name its BIOS gives, and
   the report lists those registers (`More OPTi regs.`).
-- **The controller the boot drive is on**, as `Storage Ctrl : QDI QD6580`, above the
-  drives on the screen and in the report. The first of these that fits:
+- **The controllers with drives**, as `IDE HBA1 : QDI QD6580`, above their
+  drives on the screen and in the report. The boot drive's is first. The first of these that fits:
   1. A PCI controller, IDE or SCSI, by its name in the PCI list. A drive that isn't on a
      known IDE port gets a name only if just one PCI controller can have it.
   2. A VL-bus chip (see below), on a 386 or 486 board.
   3. `VLB IDE`: a 386 or 486 whose drive answers a register read in under 5.5 ISA clocks.
-  4. `Legacy IDE`: any other drive on an IDE port.
-  No line: the drive is on none of these, for example on an ISA SCSI card.
+  4. `Legacy IDE`: any other drive on an IDE port. For this and 3, an ISA Plug and Play card
+     with that port gives its own name instead.
+  5. For a drive on no IDE port: the only active ISA Plug and Play SCSI card, if there is no PCI card it can
+     be on and no ATA drive is left over. SCSI is an `ADP`xxxx or `PNPA0`xx device ID, or `SCSI` in the card's name.
+  `Unknown`: none of these, for example an ISA SCSI card without Plug and Play.
+  The label is `IDE` for a drive on an IDE port, and else by the PCI subclass: `IDE`, `SATA`, `SCSI` (also SAS) or
+  `Other` (RAID, NVMe). A chip with SATA in its name is `SATA` even if it says it is IDE or RAID.
+  The QR code has no number for an ISA Plug and Play card.
 - **The VL-bus IDE controller of a 386 or 486 board**, by its chip, also in the QR code.
-  The report has it as `VLB IDE` if the boot drive is not on it.
+  The report has it as `VLB IDE` if no drive is on it.
   The checks are VLBPIO's. They write to ports and put back what was there, so
   they are left out on a Pentium (but not a Pentium OverDrive), in V86 mode, on
   Micro Channel, and where the ports are copies of the interrupt controller's.
@@ -389,7 +395,9 @@ one machine below. Least certain are TI, IBM SLC, NexGen and UMC.
   UM82C881 have no known registers: a CREGDUMP from such a board is needed.
 - VL-bus IDE detection: right on the two real cards tried so far, a Promise PDC20630 and a QDI QD6500.
   In 86Box: OPTi 82C611 and QDI QD6580 right.
-- `Storage Ctrl` in 86Box: right for a PIIX3 (one and two drives), a PCI NCR 53C810 SCSI
+- ISA Plug and Play in 86Box: an Adaptec AHA-1542CP with the boot drive gets its name, also next to a Sound
+  Blaster 16 with an IDE port. A drive on such a card's IDE port was only tried in `tests/mtchtest.c`.
+- The controller's name in 86Box: right for a PIIX3 (one and two drives), a PCI NCR 53C810 SCSI
   card and VL-bus chips. An ISA card is `VLB IDE` there, as 86Box doesn't slow ISA ports
   down. `Legacy IDE` was seen only while PCI detection was broken. No real board yet.
 - A Promise DC420 (firmware 1.3) failed every BIOS read. In 86Box

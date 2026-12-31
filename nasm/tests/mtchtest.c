@@ -22,8 +22,9 @@ static char o_b[64]; static int o_l;
 static void o_clear(void) { o_l = 0; o_b[0] = 0; }
 static void o_c(int c) { o_b[o_l++] = (char)c; o_b[o_l] = 0; }
 static void o_s(const char *s) { while (*s) o_c(*s++); }
+static char rep[400];
 static void take(char *to, int n) { strncpy(to, o_b, n); o_clear(); }
-static void line(const char *s) { (void)s; o_clear(); }
+static void line(const char *s) { if (*rep) strcat(rep, ", "); strcat(rep, s); strcat(rep, "="); strcat(rep, o_b); o_clear(); }
 static u8 ct_kind, ct_no, cg_kind[6], cg_no[6], cg_in[16]; static u32 r_isa; static int c_fam = 6, c_mod, c_vend, vl_id; static const char *vl_name[2];
 #define V_INTEL 1
 static int micro_channel(void) { return 0; }
@@ -58,7 +59,7 @@ static void pci(int i, int slot, int sub, int prog, u16 bar) { u8 *p = mem + 0x8
 static void start(int drives)
 {
     int j; memset(mem, 0, sizeof mem); memset(X, 0, sizeof *X); memset(bd, 0, sizeof bd);
-    mem[0x475] = (u8)drives; X->ext = 1; X->s_drives = 0x1000; X->pciseg = 1; X->pcilen = 64;
+    mem[0x475] = (u8)drives; X->ext = 1; X->s_drives = 0x1000; X->s_pnp = 0x2000; X->s_pname = 0x2100; X->s_pcards = 0x2300; X->pciseg = 1; X->pcilen = 64;
     for (j = 0; j < 8; j++) *(u16 *)(mem + 0x1000 + j * 2) = (u16)(0x1100 + j * 64);
     X->aport[0] = 0x1F0; X->aport[1] = 0x170; X->aport[2] = 0x1E8; X->aport[3] = 0x168;
 }
@@ -81,6 +82,21 @@ static void run(const char *name, const char *what)
     got[l] = 0; k = strcmp(got, what); if (k) bad = 1;
     printf("%s %-52s %s\n", k ? "WRONG" : "ok   ", name, got);
 }
+/* ISA PnP: 2000h the devices, 2100h the names' offsets, 2200h names, 2300h cards */
+static void pnp(int i, int card, int kind, int on, u16 port) { u8 *p = mem + 0x2000 + i * 8; p[0] = (u8)card; p[1] = (u8)i; p[2] = (u8)kind; p[3] = (u8)on; *(u16 *)(p + 4) = port; }
+static void card(int c, const char *name) { strcpy((char *)mem + 0x2200 + c * 40, name); *(u16 *)(mem + 0x2100 + c * 2) = (u16)(0x2200 + c * 40); if (mem[0x2300] < c + 1) mem[0x2300] = (u8)(c + 1); }
+/* The labels. The names of PCI devices come from speedsys.asm: here they are the kind ctrl.h gives */
+static void labels(const char *name, int n, u16 p0, u16 p1, u16 sata, const char *what)
+{
+    int i, g, k;
+    for (i = 0; i < 16; i++) X->dport[i] = 0xFFFF;
+    X->dport[0] = p0; if (n > 1) X->dport[1] = p1;
+    ctrl_all(); X->sata = sata;
+    for (g = 0; g < X->nctl; g++) if (X->ctl[g][0] == 1) memmove(X->ctl[g], X->ctl[g] + 2, 32);
+    ctrl_label(); rep[0] = 0; ctrl_line();
+    k = strcmp(rep, what) || X->nctl && (strncmp(X->hba[0] + 3, rep, strchr(rep, '=') - rep) || strlen(X->hba[0]) != 19); if (k) bad = 1;
+    printf("%s %-52s %s\n", k ? "WRONG" : "ok   ", name, rep);
+}
 #define SAN 31277232UL
 int main(void)
 {
@@ -102,5 +118,19 @@ int main(void)
     start(1); X->pcin = 0; X->pciseg = 0; bd[0].size = 16450560UL; ata(0, SAN); run("one drive, the BIOS stops at 8 GB", "0 L");
     start(1); X->pcin = 0; X->pciseg = 0; bd[0].size = 4000000UL; ata(0, SAN); run("one BIOS drive, another ATA drive", "- ?");
     start(1); pci(0, 7, 1, 0x80, 0); pci(1, 9, 0, 0, 0xE800); bd[0].size = 8000000UL; run("a SCSI drive, IDE ports empty", "- 1");
+    start(2); pci(0, 7, 1, 0x80, 0); pci(1, 9, 0, 0, 0xE800); labels("PCI IDE and SCSI", 2, 0x1F0, 0, 0, "IDE HBA1=PCI IDE, SCSI HBA1=PCI SCSI");
+    start(1); pci(0, 9, 4, 0, 0xE800); labels("RAID", 1, 0, 0, 0, "Other HBA1=PCI RAID"); labels("RAID with SATA in its name", 1, 0, 0, 1, "SATA HBA1=PCI RAID");
+    labels("RAID, but the drive answers on its IDE port", 1, 0xE800, 0, 0, "IDE HBA1=PCI RAID");
+    start(2); pci(0, 7, 1, 0x80, 0); pci(1, 8, 1, 0x85, 0xE800); labels("two IDE controllers, the second SATA", 2, 0x1F0, 0xE800, 2, "IDE HBA1=PCI IDE, SATA HBA1=PCI IDE"); labels("two IDE controllers", 2, 0x1F0, 0xE800, 0, "IDE HBA1=PCI IDE, IDE HBA2=PCI IDE");
+    start(1); X->pcin = 0; X->pciseg = 0; labels("unknown", 1, 0, 0, 0, "Other HBA1=Unknown");
+    card(0, "Creative SB16 PnP"); pnp(0, 1, 1, 1, 0x168); card(1, "Adaptec AHA-1542CP"); pnp(1, 2, 2, 1, 0x330);
+    labels("ISA PnP SCSI, and a sound card with IDE", 1, 0, 0, 0, "SCSI HBA1=Adaptec AHA-1542CP"); labels("a drive on the sound card's IDE port", 1, 0x168, 0, 0, "IDE HBA1=Creative SB16 PnP"); labels("on another port", 1, 0x1F0, 0, 0, "IDE HBA1=Legacy IDE");
+    X->flags = 2; labels("the same under Windows", 1, 0, 0, 0, "Other HBA1=Unknown"); X->flags = 0;
+    ata(0, SAN); labels("an ATA drive is left over", 1, 0, 0, 0, "Other HBA1=Unknown"); mem[0x1100 + 41] = 0;
+    pnp(1, 2, 2, 0, 0x330); labels("the SCSI card is switched off", 1, 0, 0, 0, "Other HBA1=Unknown"); pnp(1, 2, 2, 1, 0x330);
+    card(2, "Other SCSI Adapter"); labels("two SCSI cards", 1, 0, 0, 0, "Other HBA1=Unknown"); mem[0x2300] = 2;
+    X->pciseg = 1; pci(0, 9, 0, 0, 0xE800); labels("a PCI SCSI card as well", 1, 0, 0, 0, "Other HBA1=Unknown");
+    start(1); X->pcin = 0; X->pciseg = 0; card(0, " Some SCSI Adapter"); labels("known only by its name", 1, 0, 0, 0, "SCSI HBA1=Some SCSI Adapter");
+    card(0, ""); pnp(0, 1, 2, 1, 0x330); labels("a card without a name", 1, 0, 0, 0, "SCSI HBA1=ISA SCSI");
     return bad;
 }

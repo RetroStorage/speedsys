@@ -87,6 +87,9 @@ XT_vkbs   dd 0
 XT_oem    dw VESAOEMString
 XT_boxes  dw BoxPtr
 XT_match  db 0
+XT_pnp    dw PnPDevs,AdrNameISAPnP,CurrCSN
+XT_sata   dw 0
+XT_hba    times 6*20 db 0
 XT_noprobe db 0
 XT_empty  db 0
 XT_end:

@@ -3,6 +3,7 @@
  * ctrl_id in: X->port, the drive's IDE port, 0 not known; X->hrow, how many ATA drives
  * IDENTIFY found that are no BIOS drive yet. Out: X->ide, empty if there is nothing to say; for a PCI device
  * 1, its number in the list, then the text to use if the list has no name for it.
+ * ct_type is for the label: 0 other, 1 IDE, 2 SATA, 3 SCSI.
  * Each device in the list: 3 programming interface, 4 subclass, 5 class, 39 on the
  * base addresses (see NumberPCIBus in speedsys.asm). */
 #define PCI_BAR 39
@@ -55,21 +56,53 @@ static int ct_promise(void)
     }
     return 0;
 }
+/* ISA Plug and Play cards, from speedsys.asm's scan. A storage device has 8 bytes: card from 1 (0 ends the list),
+ * its number on the card, 1 IDE or 2 SCSI, active, port. The card with the IDE port, or for port 0 the only
+ * SCSI card, by its device's ID or else by its name; from 0, or -1 */
+static u8 __far *pn_name(int card) { return MK_FP(FP_SEG(X), ((u16 __far *)MK_FP(FP_SEG(X), X->s_pname))[card]); }
+static int pn_scsi(u8 __far *p) { for (; *p; p++) if (p[0] == 'S' && p[1] == 'C' && p[2] == 'S' && p[3] == 'I') return 1; return 0; }
+static int pn_card(u16 port)
+{
+    u8 __far *p = MK_FP(FP_SEG(X), X->s_pnp); int i, c, at = -1, known, n = *(u8 __far *)MK_FP(FP_SEG(X), X->s_pcards);
+    for (c = 0; c < n && c < 8; c++) {
+        for (known = i = 0; i < 8 && p[i * 8]; i++) {
+            if (p[i * 8] != c + 1 || p[i * 8 + 2] != (port ? 1 : 2)) continue;
+            if (!known) known = 1;                  /* 1 switched off, 2 it is one */
+            if (p[i * 8 + 3] & 1 && (!port || *(u16 __far *)(p + i * 8 + 4) == port)) known = 2;
+        }
+        if (known == 2 || !known && !port && pn_scsi(pn_name(c))) { if (at >= 0) return -1; at = c; }
+    }
+    return at;
+}
+static int pn_text(int card)                        /* the name it gives itself */
+{
+    u8 __far *p = pn_name(card); int n = 0;
+    while (*p && *p <= ' ') p++;
+    for (; *p >= ' ' && *p < 127 && n < 33; p++, n++) o_c(*p);
+    return n > 3;
+}
+static u8 ct_type, cg_type[6];
 static void ctrl_id(int drive)                      /* the BIOS drive, 0 none */
 {
     static const char *const kind[9] = {"PCI SCSI", "PCI IDE", 0, 0, "PCI RAID", "PCI ATA", "PCI SATA", "PCI SAS", "PCI NVMe"};
-    int i = !X->port && drive ? ed_pci(drive) : -1; u8 s;
-    if (i < 0) i = ct_pci();
-    o_clear(); ct_kind = ct_no = 0;
+    int i = !X->port && drive ? ed_pci(drive) : -1, c = -1; u8 s;
+    if (i < 0) {
+        /* a drive on no IDE port, and none of those is left over: an ISA SCSI card's, if that is all there is */
+        i = ct_pci();
+        if (X->port || !(X->flags & 2) && !X->hrow) c = pn_card(X->port);
+        if (!X->port && i >= 0 && c >= 0) i = c = -1;       /* or the PCI card's? */
+    }
+    o_clear(); ct_kind = ct_no = 0; ct_type = X->port != 0;
     if (i >= 0) {
         s = *((u8 __far *)MK_FP(X->pciseg, 0) + i * X->pcilen + 4);
+        if (s == 0 || s == 7) ct_type = 3; else if (s == 6) ct_type = 2; else if (s == 1 || s == 5) ct_type = 1;
         ct_kind = 1; ct_no = (u8)i;                 /* pack.h sends these */
         o_c(1); o_c(i + 1);
         o_s(s < 9 && kind[s] ? kind[s] : "PCI disk controller");
     } else if (X->port) {
         if (vl_id && X->port == 0x1F0) { ct_kind = 2; o_s(vl_name[vl_id]); }
-        else { ct_kind = 3; ct_no = (u8)ct_fast(); if (!ct_promise()) o_s(ct_no ? "VLB IDE" : "Legacy IDE"); }
-    }
+        else { ct_kind = 3; ct_no = (u8)ct_fast(); if (!ct_promise() && (c < 0 || !pn_text(c))) { o_clear(); o_s(ct_no ? "VLB IDE" : "Legacy IDE"); } }
+    } else if (c >= 0) { ct_type = 3; if (!pn_text(c)) { o_clear(); o_s("ISA SCSI"); } }     /* the QR code has no number for it */
     take(X->ide, sizeof X->ide);
 }
 /* Every drive's controller, for the storage box: a PCI device is one controller however many
@@ -91,7 +124,7 @@ static void ctrl_all(void)
             if (n == 6) continue;
             key[n++] = k;
             for (j = 0; j < sizeof X->ide; j++) X->ctl[g][j] = X->ide[j];
-            cg_kind[g] = ct_kind; cg_no[g] = ct_no;
+            cg_kind[g] = ct_kind; cg_no[g] = ct_no; cg_type[g] = ct_type;
             if (!g) { kind = ct_kind; no = ct_no; }
         }
         in[i] = (u8)g;
@@ -105,9 +138,33 @@ static void ctrl_all(void)
     X->order[j] = 0xFF;
     for (i = 0; i < DR_MAX; i++) cg_in[i] = in[i];
 }
+/* "IDE HBA1", each kind counted for itself. A chip that says it is IDE or RAID, but SATA in its name, is SATA */
+static const char *ct_label(int g)
+{
+    static const char *const name[4] = {"Other", "IDE", "SATA", "SCSI"}; static char to[12]; u8 n[4], t = 0; int i; const char *s;
+    for (i = 0; i < 4; i++) n[i] = 0;
+    for (i = 0; i <= g; i++) { t = cg_type[i]; if (t < 2 && X->sata >> i & 1) t = 2; n[t]++; }
+    for (i = 0, s = name[t]; *s; s++) to[i++] = *s;
+    for (s = " HBA"; *s; s++) to[i++] = *s;
+    to[i++] = (char)('0' + n[t]); to[i] = 0;
+    return to;
+}
+static void ctrl_label(void)
+{
+    int g, i; const char *s; char __far *p;
+    for (g = 0; g < X->nctl; g++) {
+        p = X->hba[g]; *p++ = 13; *p++ = 23; *p++ = 3;
+        for (s = ct_label(g), i = 0; i < 13; i++) *p++ = *s ? *s++ : ' ';
+        *p++ = ':'; *p++ = ' '; *p++ = 31; *p = 0;
+    }
+}
 static void ctrl_line(void)
 {
-    int i;
-    if (X->ide[0]) { for (i = 0; X->ide[i]; i++) o_c(X->ide[i]); line("Storage Ctrl"); }
-    if (vl_id && ct_kind != 2) vlb_line();                /* there, but not the boot drive's */
+    int g, i, v = 0;
+    for (g = 0; g < X->nctl; g++) {
+        for (i = 0; X->ctl[g][i]; i++) o_c(X->ctl[g][i]);
+        if (!i) o_s("Unknown");
+        line(ct_label(g)); if (cg_kind[g] == 2) v = 1;
+    }
+    if (vl_id && !v) vlb_line();                          /* there, but no drive on it */
 }

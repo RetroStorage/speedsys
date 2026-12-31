@@ -554,8 +554,6 @@ Structure          dw 0
 PerevodStroki      db 13,0
 StrTotalMem        db 13,23,3,'Memory size  : ',31,0
 MesScrMBCache      db 13,23,3,'MB Cache     : ',31,0
-MesScrIDE          db 13,23,3,'Storage Ctl'
-NumScrIDE          db '1 : ',31,0
 MesUnknownIDE      db 'Unknown',0
 XtDev              db 0
 XtWhite            db 17,7+8,0
@@ -1422,6 +1420,12 @@ NumSeconds         times 2 db 0
                    db 0
 
 CurrCSN            db 0
+CtrlSata           db 0
+PnPDevs            times 8*8 db 0       ; storage devices of ISA PnP cards, see ctrl.h
+                   db 0                 ; ends the list
+PnPTag             db 0
+PnPLdn             db 0
+PnPItem            times 4 db 0         ; the first bytes of a small item
 pnprdr             db 80h
 ANSIIDstring       db 0
 ISAConfigStrucSupport db 0
@@ -19662,6 +19666,7 @@ NextCardIsolate:
           call    OutPnPReg             ; пpисвоим ей номеp Card Serial Number
                                         ; Анализ Resource Block и вывод некотоpых сведений о PnP плате
           sub     bp,bp                 ; на всякий случай Length RB<=65536
+          mov     byte [PnPLdn],0FFh
           call    ISAPnPKey
           mov     al,[CurrCSN]          ; 'pазбудить' плату
           mov     ah,3                  ; Wake [CSN]
@@ -19690,6 +19695,12 @@ rd_rdb01:
           dec     bp
           jnz     short rdres0
 rdres1:
+          call    PnPPorts
+          cmp     byte [ANSIIDstring],0 ; a card without a name: an empty one, to keep the others' in step
+          jnz     short PnPHasName
+          mov     di,[PosNameISAPnPBuf]
+          call    EndOfANSIIDstring
+PnPHasName:
           call    ISAPnPKey             ; Инициализация ключем PnP
           mov     ax,300h               ; Wake [0]
           call    OutPnPReg
@@ -19763,16 +19774,101 @@ GetSmallItemName:
           stc
           ret
 NotEndSmallItemTag:
+          mov     [PnPTag],al
+          mov     di,PnPItem
+          mov     dword [di],0
           xor     ch,ch                 ; Read whole Item
           and     cl,07h
           jz      short GetSmallItemTagOK
 NullGetSmallItemTag:
           call    ReadByteOfResourceData
+          cmp     di,PnPItem+4
+          jae     short PnPItemFull
+          mov     [di],al
+          inc     di
+PnPItemFull:
           loop    NullGetSmallItemTag
+          call    PnPDevice
 GetSmallItemTagOK:
           clc
           ret
 ; ENDP GetSmallItemName
+
+; A small item: 2 is the ID of the card's next logical device, 3 one it is compatible with.
+; IDE and SCSI ones are added to PnPDevs
+PnPDevice:
+          cmp     byte [PnPTag],2
+          jb      short PnPDevDone
+          cmp     byte [PnPTag],3
+          ja      short PnPDevDone
+          jz      short PnPCompatible
+          inc     byte [PnPLdn]
+PnPCompatible:
+          mov     eax,[PnPItem]
+          mov     cl,2
+          cmp     ax,9004h              ; ADP: Adaptec's are all SCSI
+          jz      short PnPStorage
+          cmp     ax,0D041h             ; PNP
+          jnz     short PnPDevDone
+          shr     eax,16
+          cmp     al,0A0h               ; PNPA0xx: SCSI, but for the makers' own CD-ROM interfaces
+          jnz     short PnPNotSCSI
+          cmp     ah,03h
+          jz      short PnPDevDone
+          cmp     ah,2Bh
+          jz      short PnPDevDone
+          cmp     ah,30h
+          jae     short PnPDevDone
+          jmp     short PnPStorage
+PnPNotSCSI:
+          cmp     al,06h                ; PNP06xx: IDE
+          jnz     short PnPDevDone
+          mov     cl,1
+PnPStorage:
+          mov     al,[CurrCSN]
+          mov     ah,[PnPLdn]
+          mov     di,PnPDevs
+PnPNextPlace:
+          cmp     di,PnPDevs+64
+          jae     short PnPDevDone
+          cmp     byte [di],0
+          jz      short PnPPlace
+          cmp     [di],ax               ; has it: by its own ID, now a compatible one
+          jz      short PnPDevDone
+          add     di,8
+          jmp     short PnPNextPlace
+PnPPlace:
+          mov     [di],ax
+          mov     [di+2],cl
+PnPDevDone:
+          ret
+
+; The card is still in its Config state: is each of its storage devices active, and at which port?
+PnPPorts:
+          mov     di,PnPDevs
+PnPNextPort:
+          cmp     byte [di],0           ; there is a 0 behind the last place, too
+          jz      short PnPPortsDone
+          mov     al,[CurrCSN]
+          cmp     [di],al
+          jnz     short PnPOtherCard
+          mov     al,[di+1]
+          mov     ah,7                  ; selects the logical device
+          call    OutPnPReg
+          mov     ah,30h
+          call    InPnPReg
+          mov     [di+3],al
+          mov     ah,60h
+          call    InPnPReg
+          mov     [di+5],al
+          mov     ah,61h
+          call    InPnPReg
+          mov     [di+4],al
+PnPOtherCard:
+          add     di,8
+          jmp     short PnPNextPort
+PnPPortsDone:
+          ret
 
 ReadByteOfResourceData:
           push    cx
@@ -20383,31 +20479,51 @@ XtCtrlNext:
           call    XtExt
           mov     ax,12
           call    XtFill
+          mov     word [XT_sata],0
           movzx   cx,byte [XT_nctl]
-          jcxz    CtrlDone
+          or      cx,cx
+          jz      CtrlDone
+          xor     bx,bx                 ; first the names, which say what is SATA
+CtrlGetName:
+          push    cx
+          push    bx
+          imul    si,bx,34
+          add     si,XT_ctl
+          call    CtrlFromList
+          mov     byte [CtrlSata],0
+          call    CtrlName
+          pop     bx
+          push    bx
+          cmp     byte [CtrlSata],0
+          jz      short CtrlNotSata
+          bts     [XT_sata],bx
+CtrlNotSata:
+          imul    di,bx,34
+          add     di,XT_ctl
+          mov     si,XT_ide
+          call    CtrlCopy34
+          pop     bx
+          inc     bx
+          pop     cx
+          loop    CtrlGetName
+          mov     ax,17                 ; XT_LABEL
+          call    XtFill
+          movzx   cx,byte [XT_nctl]
 CtrlNext:                               ; from the last: the first one's name stays in XT_ide
           push    cx
           dec     cx
           push    cx
           imul    si,cx,34
           add     si,XT_ctl
-          mov     di,XT_ide
-          mov     cx,34
-          push    es
-          push    ds
-          pop     es
-          cld
-          rep movsb
-          pop     es
-          call    CtrlName
+          call    CtrlFromList
           pop     cx
+          push    cx
           mov     al,cl
           add     al,SL_CTL
           call    XtBoxAt
-          mov     al,cl
-          add     al,'1'
-          mov     [NumScrIDE],al
-          mov     si,MesScrIDE
+          pop     si
+          imul    si,si,20
+          add     si,XT_hba
           call    ColorStr6x8
           mov     si,XT_ide
           cmp     byte [si],0
@@ -20425,7 +20541,19 @@ CtrlDone:
           popad
           ret
 
-; XT_ide: a PCI device's number is replaced by its name
+CtrlFromList:
+          mov     di,XT_ide
+CtrlCopy34:
+          mov     cx,34
+          push    es
+          push    ds
+          pop     es
+          cld
+          rep movsb
+          pop     es
+          ret
+
+; XT_ide: a PCI device's number is replaced by its name; CtrlSata = 1 if that says SATA
 CtrlName:
           cmp     byte [XT_ide],1
           jnz     short CtrlNameDone
@@ -20444,6 +20572,20 @@ CtrlName:
           mov     si,NumPCIVendor
           call    UnpackPCIString
 CtrlCopy:
+          push    si
+CtrlSataNext:
+          mov     eax,[si]
+          or      al,al
+          jz      short CtrlSataDone
+          inc     si
+          cmp     eax,'SATA'
+          jz      short CtrlIsSata
+          cmp     eax,'al A'            ; Serial ATA
+          jnz     short CtrlSataNext
+CtrlIsSata:
+          mov     byte [CtrlSata],1
+CtrlSataDone:
+          pop     si
           push    es
           push    ds
           pop     es
