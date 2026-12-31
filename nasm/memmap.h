@@ -38,10 +38,11 @@ static void mm_line(int row, int col, const char *label)
     T(0); o_clear();
 }
 static void mm_pad(int n) { while (o_n < n) o_c(' '); }
+static u8 mm_whole;                                 /* whole MB, for the window */
 static void o_addr(u32 block)                       /* where a block begins, in MB */
 {
     u32 kb = (X->m_base >> 10) + (block ? (X->m_total >> 8) - (mm_nb - block << 8) : 0);
-    o_f(kb * 100 / 1024, 2);
+    if (mm_whole) o_u((kb + 512) / 1024); else o_f(kb * 100 / 1024, 2);
 }
 static void o_time(u32 ticks) { u32 s = ticks * 10 / 182; o_u(s / 60); o_c(':'); o_c((int)('0' + s % 60 / 10)); o_c((int)('0' + s % 10)); }
 
@@ -87,15 +88,26 @@ static void mm_block(void)
     if (i + 1 == mm_nb || mm_ticks(mm_tl) > 3) { mm_tl = BIOSTICK; mm_text((u32)i + 1); }
 }
 
-/* The boxes with one of these marks: from the first to the last, and how many if some between have none */
-static int mm_range(int mark)
+/* Where the boxes with one of these marks are: up to max ranges, and how many more there are.
+ * The window has room for two, in whole MB; a single one has its decimals there, too */
+static int mm_range(int mark, u16 max)
 {
-    u16 c, n = 0, a = 0, b = 0; u32 e;
-    for (c = 0; c < mm_n; c++) if (sp_mark[c] & mark) { if (!n++) a = c; b = c + 1; }
+    u16 c, a = 0, n = 0; int in = 0, k; u32 e;
+    for (c = 0; c < mm_n; c++) { k = sp_mark[c] & mark; if (k && !in) n++; in = k; }
     if (!n) return 0;
-    e = (u32)b * mm_per; if (e > mm_nb) e = mm_nb;
-    o_addr((u32)a * mm_per); o_s(" - "); o_addr(e); o_s(" MB");
-    if (n < b - a) { o_s(", "); o_u(n); o_s(" boxes"); }
+    mm_whole = max == 2 && n > 1;
+    for (in = 0, n = 0, c = 0; c <= mm_n; c++) {
+        k = c < mm_n && sp_mark[c] & mark;
+        if (k && !in) a = c;
+        if (!k && in && n++ < max) {
+            if (n > 1) o_s(", ");
+            e = (u32)c * mm_per; if (e > mm_nb) e = mm_nb;
+            o_addr((u32)a * mm_per); o_s(" - "); o_addr(e);
+        }
+        in = k;
+    }
+    o_s(" MB"); mm_whole = 0;
+    if (n > max) { o_s(", "); o_u(n - max); o_s(" more"); }
     return 1;
 }
 static void mm_ratio(void) { o_s(", "); o_f(sp_ratio, 1); o_s(" x the time"); }
@@ -103,19 +115,19 @@ static void mm_found(void)
 {
     static int all; int i;
     for (i = all = 0; i < mm_n; i++) all |= sp_mark[i];
-    if (all & SP_L1) { o_s(sp_kb && !(all & SP_MB) ? "not in L1 " : "none at "); mm_range(SP_L1); mm_line(7, 14, "Cache"); }
-    else if (all & SP_MB) { o_s("no MB Cache "); mm_range(SP_MB); mm_line(7, 14, "Cache"); }
+    if (all & SP_L1) { o_s(sp_kb && !(all & SP_MB) ? "not in L1 " : "none at "); mm_range(SP_L1, 2); mm_line(7, 14, "Cache"); }
+    else if (all & SP_MB) { o_s("no MB Cache "); mm_range(SP_MB, 2); mm_line(7, 14, "Cache"); }
     else if (sp_l1 || sp_kb) { o_s("the same everywhere"); mm_line(7, 15, "Cache"); }
-    if (all & SP_SLOW) { mm_range(SP_SLOW); mm_ratio(); mm_line(8, 14, "Slow"); }
+    if (all & SP_SLOW) { mm_range(SP_SLOW, 2); if (o_n < 24) mm_ratio(); mm_line(8, 14, "Slow"); }
     if (all && X->m_loop) { o_s("Yellow: slower or not cached."); mm_line(32, 7, ""); }
 }
 /* For the report */
 static void slow_lines(void)
 {
     if (!mm_n) return;
-    if (mm_range(SP_L1)) line("Not in L1 cache");
-    if (mm_range(SP_MB)) line("Not in MB Cache");
-    if (mm_range(SP_SLOW)) { mm_ratio(); line("Slow memory"); }
+    if (mm_range(SP_L1, 4)) line("Not in L1 cache");
+    if (mm_range(SP_MB, 4)) line("Not in MB Cache");
+    if (mm_range(SP_SLOW, 4)) { mm_ratio(); line("Slow memory"); }
 }
 
 /* op XT_MEM: m_what 0 start, 3 go on with it (m_more), 1 a block, 2 the end */
