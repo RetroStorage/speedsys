@@ -122,8 +122,14 @@ HDDSHD3062A        db 18,'SHD3062(115',32,31,'MB)',30,0
 HDDPLS31274A       db 18,'PLS31274A(1.18',32,31,'GB)',30,0
 HDDMaxtor90651U2   db 18,'Maxtor 90651U2(6.00',32,31,'GB)',30,0
 HDDMaxtor6L040J2   db 18,'Maxtor D740X(37.28',32,31,'GB)',30,0
-HDDSkales          dw 1,4,8,32,160
-HDDSanDiskP4       db 18,'SanDisk SSD P4(16',32,31,'GB)',30,0
+HDDSkales          dw 1,4,8,32,240,1280
+HDDFast33          db 18,'Fast SSD @ UDMA33',0        ; estimates, see README.md
+HDDFast66          db 18,'Fast SSD @ UDMA66',0
+HDDFast100         db 18,'Fast SSD @ UDMA100',0
+HDDFast133         db 18,'Fast SSD @ UDMA133',0
+HDDFast150         db 18,'Fast SSD @ SATA150',0
+HDDFast300         db 18,'Fast SSD @ SATA300',0
+HDDFast600         db 18,'Fast SSD @ SATA600',0
 
 CDP584             db 18,'Matsushita CR-584 12X',0
 HPCDW7100          db 18,'HP CD-WR+7200 6X',0
@@ -2699,29 +2705,32 @@ PrnScale:
           ret
 ; ENDP Skale
 
-SkaleHDD:                               ; ax: drive speed index -> dots of the bar, SkaleProc 1-5.
-          push    bx                    ; The scales end at 350, 1400, 2800, 11200 and 56000
-          push    dx
+SkaleHDD:                               ; eax: drive speed index -> ax: dots of the bar, SkaleProc 1-6.
+          push    ebx                   ; The scales end at 350, 1400, 2800, 11200, 84000 and 448000
+          push    ecx
+          push    edx
           push    si
           mov     si,HDDSkales
           mov     byte [SkaleProc],1
-          mov     bx,ax
+          mov     ebx,eax
 NextSkaleHDD:
-          mov     ax,bx
-          xor     dx,dx
-          div     word [si]
-          cmp     ax,335
+          mov     eax,ebx
+          xor     edx,edx
+          movzx   ecx,word [si]
+          div     ecx
+          cmp     eax,335
           jb      short SkaleHDDFound
           add     si,2
           inc     byte [SkaleProc]
-          cmp     byte [SkaleProc],5
+          cmp     byte [SkaleProc],6
           jbe     short NextSkaleHDD
-          mov     byte [SkaleProc],5
+          mov     byte [SkaleProc],6
           mov     ax,350
 SkaleHDDFound:
           pop     si
-          pop     dx
-          pop     bx
+          pop     edx
+          pop     ecx
+          pop     ebx
           ret
 ; ENDP SkaleHDD
 
@@ -3039,20 +3048,70 @@ Not1x8HDD:
           call    DownUgol
           ret
 Not1x32HDD:
-          mov     ax,6
-          mov     cx,0533h
-          mov     si,HDDMaxtor6L040J2   ;950/160
+          cmp     byte [SkaleProc],5
+          jnz     Not1x240HDD
+
+          mov     ax,4
+          mov     cx,0433h
+          mov     si,HDDMaxtor6L040J2   ;950/240
           call    UpUgol
 
-          mov     ax,3
-          mov     cx,0437h
-          mov     si,HDDQFBLCT10        ;440/160
+          mov     ax,1
+          mov     cx,0438h
+          mov     si,HDDQFBLCT10        ;440/240
           call    DownUgol
 
-          mov     ax,304
-          mov     cx,2733h
-          mov     si,HDDSanDiskP4       ;48602/160
+          mov     ax,83
+          mov     cx,1237h
+          mov     si,HDDFast33          ;20000/240
+          call    DownUgol
+
+          mov     ax,154
+          mov     cx,1D33h
+          mov     si,HDDFast66          ;37000/240
           call    UpUgol
+
+          mov     ax,217
+          mov     cx,2838h
+          mov     si,HDDFast100         ;52000/240
+          call    DownUgol
+
+          mov     ax,275
+          mov     cx,2932h
+          mov     si,HDDFast133         ;66000/240
+          call    UpUgol
+
+          ret
+Not1x240HDD:
+          mov     ax,15
+          mov     cx,0632h
+          mov     si,HDDFast33          ;20000/1280
+          call    UpUgol
+
+          mov     ax,28
+          mov     cx,0838h
+          mov     si,HDDFast66          ;37000/1280
+          call    DownUgol
+
+          mov     ax,51
+          mov     cx,0933h
+          mov     si,HDDFast133         ;66000/1280
+          call    UpUgol
+
+          mov     ax,82
+          mov     cx,1137h
+          mov     si,HDDFast150         ;105000/1280
+          call    DownUgol
+
+          mov     ax,164
+          mov     cx,1F33h
+          mov     si,HDDFast300         ;210000/1280
+          call    UpUgol
+
+          mov     ax,328
+          mov     cx,2937h
+          mov     si,HDDFast600         ;420000/1280
+          call    DownUgol
           ret
 ; ENDP PrintSravnenieHDD
 

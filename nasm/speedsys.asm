@@ -14305,6 +14305,10 @@ TestHDDComplite:
           or      ebx,ebx
           jz      short SkipCompareResultsHDD
           div     ebx
+          cmp     eax,99999999          ; 999999.99 is all there is room for
+          jbe     short IndexHasRoom
+          mov     eax,99999999
+IndexHasRoom:
           push    eax
           mov     si,HDDResBuff
           mov     al,17*4
@@ -14321,11 +14325,6 @@ TestHDDComplite:
           jnz     short NotZeroInHDDspeed
           inc     eax
 NotZeroInHDDspeed:
-          cmp     eax,60000             ; Skale takes 16 bits
-          jb      short IndexFitsScale
-          mov     eax,60000
-IndexFitsScale:
-
           call    SkaleHDD
           mov     [CompareGraph],ax
           call    PrnCompareWindow

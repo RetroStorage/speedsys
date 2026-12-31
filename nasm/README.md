@@ -149,8 +149,21 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   - Seen in 86Box. The DOSBox check was only run by itself in DOSBox-X, as SPEEDSYS doesn't get through its tests
     there (4.79 neither). The others only in `tests/cputest.sh emutest`, with names from their sources.
   - It is no proof of a real PC if nothing is found.
-- **Drive bar:** five scales, to 350, 1,400, 2,800, 11,200 and 56,000 (`SkaleHDD`). Before, the bar was full from about 1,400 on. New on the
-  last one: SanDisk SSD P4 16 GB, index 48,602, measured with 4.80 beta 1 on an ASUS A7V333 with an Athlon XP. The website has the same in `marks.js`.
+- **Drive bar:** six scales, to 350, 1,400, 2,800, 11,200, 84,000 and 448,000 (`SkaleHDD`). Before, the bar was full from about 1,400 on. On the
+  last two are **estimates, not measurements**, for a fast SSD. The index is KB/s x 0.3467 / random access time in ms. The speeds are what
+  DOS should get through the BIOS, in pieces of 32 KB with 0.12 to 0.3 ms lost for each, not the interface's own:
+
+  | Fast SSD @ | Linear read | Random access | Index |
+  |---|---|---|---|
+  | UDMA33 | 23 MB/s | 0.40 ms | 20,000 |
+  | UDMA66 | 38 MB/s | 0.36 ms | 37,000 |
+  | UDMA100 | 48 MB/s | 0.33 ms | 52,000 |
+  | UDMA133 | 56 MB/s | 0.30 ms | 66,000 |
+  | SATA150 | 74 MB/s | 0.25 ms | 105,000 |
+  | SATA300 | 117 MB/s | 0.20 ms | 210,000 |
+  | SATA600 | 176 MB/s | 0.15 ms | 420,000 |
+
+  Measured, for comparison: a 250 GB drive of `reports/archive/EVO840.TXT` on an Athlon XP, 49.1 MB/s, 0.33 ms, 52,865. The website has the same in `marks.js`.
 - **More disk tests:** sequential reads of 1, 8 and 63 sectors at a time, and
   random 4 KB reads. They only read.
 - **Chipsets of 386 and 486 boards without PCI**, as `Chipset : OPTi 82C495`.
