@@ -9,6 +9,10 @@
 #include <conio.h>
 #include <i86.h>
 #include <string.h>
+/* DEBUG's code for the step that comes next: XtPost in speedsys.asm. Never with interrupts off or while timing */
+extern void __far xt_post(unsigned short);
+#pragma aux xt_post "_*" parm [ax] modify exact [ax];
+#define POST(code, detail) xt_post((unsigned short)((unsigned short)(unsigned char)(detail) << 8 | (code)))
 #include "xt.h"
 
 #ifndef XTVER
@@ -206,16 +210,21 @@ static void ata_tests(void)
     io = X->port; dh = X->slave ? 0xB0 : 0xA0;
     pit2();
     outp(io + 0x206, 0x0A);                         /* no interrupts from the drive */
+    POST(0x60, 0);
     if (identify(id0, 0) && identify(id1, 0) && same()) {
         D.ata = 1;
         /* registers: 4096 reads of the status, less the loop */
+        POST(0x61, 0);
         a = bc_run(io + 7, 128, 0, 0, 32); b = bc_run(io + 7, 128, 0, 0, 0);
         D.reg = (u32)(a - b) * 8381UL / 4096 / 10;
+        POST(0x62, 0);
         D.data = port_ns(0);
+        POST(0x63, 0);
         D.d32 = port_ns(1);
         D.w32 = D.d32 ? 1 : -1;
         if (D.w32 < 0) identify(id1, 0);             /* leaves the channel in step */
         /* command: CHECK POWER MODE moves no data and doesn't wake the drive */
+        POST(0x64, 0);
         for (i = 0; i < 32; i++) {
             if (!nbusy()) break;
             t = now();
@@ -522,10 +531,10 @@ void __far __loadds __cdecl xt_main(struct xt __far *p)
 {
     X = p;
     switch (p->op) {
-    case XT_ISA:  isa_clock(); bus_clocks(); mb_cache(); rom_scan(); if (!X->noprobe) vlb_id(); box_text(); break;
+    case XT_ISA:  POST(0x30, 0); isa_clock(); POST(0x31, 0); bus_clocks(); POST(0x32, 0); mb_cache(); POST(0x33, 0); rom_scan(); if (!X->noprobe) vlb_id(); POST(0x35, 0); box_text(); break;
     case XT_SHOW: lines(); break;
     case XT_AGAIN: lines_again(); break;
-    case XT_DISK: ata_tests(); disk_tests(); D.port = X->port; D.slave = X->slave; d_all[X->drive & 7] = D; l_start(0); ata_lines(); break;
+    case XT_DISK: ata_tests(); POST(0x65, 0); disk_tests(); POST(0x66, 0); D.port = X->port; D.slave = X->slave; d_all[X->drive & 7] = D; l_start(0); ata_lines(); break;
     case XT_REP:  report(); break;
     case XT_READ: read_check(); break;
     case XT_QR:    qr_show(); break;
@@ -533,7 +542,7 @@ void __far __loadds __cdecl xt_main(struct xt __far *p)
     case XT_POINT: g_point(); break;
     case XT_CLEAR: g_clear(); break;
     case XT_CPU:   cpu_id(); break;
-    case XT_CHIP:  chip_id(); break;
+    case XT_CHIP:  POST(0x47, 0); chip_id(); break;
     case XT_CTRL:  ctrl_all(); break;
     case XT_LABEL: ctrl_label(); break;
     case XT_MATCH: drv_match(); break;

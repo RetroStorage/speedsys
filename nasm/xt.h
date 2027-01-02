@@ -1,3 +1,6 @@
+#ifndef POST
+#define POST(code, detail)          /* the tests have no DEBUG option */
+#endif
 /* The block SPEEDSYS shares with xt.c. xtdata.inc lays out the same block:
  * change both together. Offsets are into SPEEDSYS's data segment. */
 #pragma pack(push, 1)

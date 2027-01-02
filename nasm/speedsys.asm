@@ -20,6 +20,10 @@ CacheMissCor       equ 64/4
 %define SpeedsysVer '5.00'       ; in DOS text: code page 437's beta
 %define DRVGAP  8                ; as in avvlib.asm
 %define BOXGAP  8                ; from a box to the next, as between the message window and the bars
+%macro    POST 1-2 0                    ; a step of the DEBUG option, see XtPost
+          call    XtPost
+          db      %1,%2
+%endmacro
 %define SpeedsysVerScr '5.00'     ; on the graphics screen: font6x8's beta
 ; The slots of the boxes' lines; xt.h has some of them too
 %define SL_BUGS  7
@@ -1916,6 +1920,7 @@ SEGMENT Cseg public class=CODE align=256
           extern GetMemPeakBandwidth32,GetMemPeakBandwidth64,GetMemPeakBandwidth128
           extern HkalaMashMSB
           extern Ypos6x8,YPix,XtBarStr
+          extern font6x8
           extern Xpos6x8Space,BoxCap,BoxSlot,BoxPtr,BoxEndp,MsgRows
           extern LongTimerL,StopMotor,ColorFrame
           extern BinToAscHex,NZInMes,keywaiting,GetCh
@@ -2026,9 +2031,13 @@ VGAPresent:
           jz      short PrintAndExit
 No286Processor:
 
+          call    XtDebugOpt
+          POST    01h
           call    StopMotor
 
+          POST    02h
           call    CPUIDmethod
+          POST    03h
           call    GetMemorySize
 
           smsw    ax
@@ -2096,6 +2105,7 @@ RealModeDetected:
 GoToInitXMSAccess:
           mov     [cs:MemSizePriznak],bl
 
+          POST    04h
           call    InitXMSAccess
           mov     dx,MesA20
           jc      short NoGateA20enabl
@@ -2108,6 +2118,7 @@ PrnMultitaskMsg:
 
 AdvancedMemAccessOK:
 ConfigError1:
+          POST    05h
 
           call    CheckMSCDEX
           jnz     short MSCDEXnotFound
@@ -2315,6 +2326,8 @@ DetectDisableI13E:
           jz      short DetectDisableATAExternalContr
           cmp     eax,0x65333169
           jz      short DetectDI13E
+          cmp     eax,'ebug'            ; XtDebugOpt has seen it
+          jz      short NoComLineEror
 
           cmp     eax,0x72647073
           jnz     EndPoiskNextDOSSimvol
@@ -2675,21 +2688,25 @@ NoConfigError:
 
           cmp     byte [WinNTPres],1
           jz      short CanNotDetectPCIBusFromWinNT
+          POST    06h
           call    DetectPCIBus
           cmp     byte [PCIBusIsPresent],0
           jz      short PciBiosNotInstalledForIDEDriveName
 
           mov     byte [PCICounter],1
+          POST    07h
           call    GetPCIInfo
 
           cmp     byte [DisATAExtern],1
           jz      short PciBiosNotInstalledForIDEDriveName
 
+          POST    08h
           call    GetIDEBaseIOPort
 
 PciBiosNotInstalledForIDEDriveName:
 CanNotDetectPCIBusFromWinNT:
 
+          POST    09h
           call    GetNumFromWin32
 
           cmp     byte [WinNTPres],0
@@ -2711,6 +2728,7 @@ WinNTnotDetectForMemSize:
           int     10h
           mov     [video],al            ;Запомнить текущий видео режим
 
+          POST    0Ah
           call    VideoSpeedTest
           mov     ax,14                 ; writes in modes 13h, X and 101h
           call    XtRun
@@ -2733,6 +2751,7 @@ WinNTnotDetectForMemSize:
           mov     si,MesInit
           call    ColorStr6x8
 
+          POST    10h
           mov     si,MesDetCpuSpeed
           call    ColorStr6x8
 
@@ -2765,6 +2784,7 @@ V86ModePresents:
           mov     byte [DetectViaMSR],1
 GetCPUClockViaTSCorMSR:
 
+          POST    12h
           mov     si,MesDetCPUTSCSpeed
           call    ColorStr6x8
 
@@ -2822,16 +2842,19 @@ XtOldP6:
           jz      short CanNotDetectPlatformID
           cmp     byte [CPUmodel],0Bh
           ja      short NotIntelP6ProcesorForRDMSR
+          POST    13h,017h
           mov     ecx,17h
                    db 0Fh,32h           ;rdmsr
           or      edx,80000000h
           mov     [MSR00000017edx],edx
 CanNotDetectPlatformID:
+          POST    13h,02Ah
           mov     ecx,2Ah
                    db 0Fh,32h           ;rdmsr
           or      eax,80000000h
           mov     [MSR0000002A],eax
           call    GetIntelClockRatio
+          POST    13h,01Eh
           mov     ecx,11Eh
                    db 0Fh,32h           ;rdmsr
           or      eax,80000000h
@@ -2846,10 +2869,12 @@ NotIntelP6ProcesorForRDMSR:
           cmp     byte [CPUmodel],2
           ja      short NotIntelP4ProcesorForRDMSR
 
+          POST    13h,02Ah
           mov     ecx,2Ah
                    db 0Fh,32h           ;rdmsr
           or      eax,80000000h
           mov     [MSR0000002A],eax
+          POST    13h,02Ch
           mov     ecx,2Ch
                    db 0Fh,32h           ;rdmsr
           or      eax,80000000h
@@ -2863,6 +2888,7 @@ NoNortwoodCPU:
           call    GetIntelClockRatio
 
           call    GetMicrocodeRev
+          POST    13h,017h
           mov     ecx,17h
                    db 0Fh,32h           ;rdmsr
           or      edx,80000000h
@@ -2883,10 +2909,12 @@ GoToGetAMDMSRsModel8:
           cmp     byte [CPUstepping],8
           jb      RDMSRNotSupported
 GoToGetAMDMSRs:
+          POST    13h,082h
           mov     ecx,0C0000082h
                    db 0Fh,32h           ;rdmsr
           or      eax,80000000h
           mov     [MSRC0000082],eax
+          POST    13h,087h
           mov     ecx,0C0000087h
                    db 0Fh,32h           ;rdmsr
           mov     [MSRC0000087],eax
@@ -2897,6 +2925,7 @@ GoToDetectAMDAthlonMSRs:
           jnz     short NotAMDProcesorForRDMSR
           cmp     byte [CPUmodel],10
           ja      short RDMSRNotSupported
+          POST    13h,015h
           mov     ecx,0C0010015h
                    db 0Fh,32h           ;rdmsr
           mov     [MSRC0010015],eax
@@ -2910,6 +2939,7 @@ NotAMDProcesorForRDMSR:
           jnz     short NotCyrixProcesorForRDMSR
           cmp     byte [CPUmodel],5      ; the Cyrix III only: a 6x86MX has no such register
           jnz     short NotCyrixProcesorForRDMSR
+          POST    13h,02Ah
           mov     ecx,2Ah
                    db 0Fh,32h           ;rdmsr
           or      eax,80000000h
@@ -2924,6 +2954,7 @@ NotCyrixProcesorForRDMSR:
           jb      short NotIDTProcesorForRDMSR
           cmp     byte [CPUmodel],7
           ja      short NotIDTProcesorForRDMSR
+          POST    13h,02Ah
           mov     ecx,2Ah
                    db 0Fh,32h           ;rdmsr
           or      eax,80000000h
@@ -2996,6 +3027,7 @@ NotWindowsPresentsForGetMultiplierFromWin32mod:
           cmp     byte [DisablePnP],1
           jz      NotSuportPnPBiosForBusFrec
 
+          POST    14h
           mov     si,MesDetPnPBIOS
           call    ColorStr6x8
 
@@ -3110,9 +3142,11 @@ ASUSMainboardDetect:
 NotAsusMainboard:
           pop     es
 
+          POST    15h
           call    GetISAPnPInfoFromPnPBIOS
 
           sub     cx,cx
+          POST    16h
 NextCheckBiosStructures:
           mov     [Structure],cx
           mov     ax,[EndProgram]
@@ -3135,6 +3169,7 @@ NotSuportPnPBiosForBusFrec:
 
           cmp     byte [WinNTPres],1
           jz      short CanNotDetMemTypeWinNT
+          POST    17h
           mov     si,MesDetMemType
           call    ColorStr6x8
           call    GetSPDMemType
@@ -3151,6 +3186,7 @@ CanNotDetMemTypeWinNT:
           call    DetectIDEDriveName    ;Определение имен ATA/ATAPI
 CanNotDetectInMultitask:
 
+          POST    19h
           mov     si,MesDetBIOSVendor
           call    ColorStr6x8
 
@@ -3270,6 +3306,7 @@ BIOSVendorUnknownOrNotFound:
           jz      short CanNotGetISAPnPinWinNT
           cmp     byte [DisablePnP],1
           jz      short CanNotGetISAPnPinWinNT
+          POST    1Ah
           mov     si,MesDetISAPnP
           call    ColorStr6x8
           call    DetectISAPnP
@@ -3284,7 +3321,9 @@ CanNotGetISAPnPinWinNT:
 
           mov     al,0                  ; the first box
           call    XtBoxAt
+          POST    1Bh
           call    PrintProcessor
+          POST    1Ch
           call    DetectMHZ
           mov     eax,[MHzTSCFull]      ; the multiplier: for a chip without TSC,
           or      eax,eax               ; from the rounded clock
@@ -3547,6 +3586,7 @@ XtMemAllowed:
           mov     ax,[CacheL3]
           mov     [XT_l3],ax
           pushad
+          POST    2Ch
           call    InitXMSAccess         ; 4 GB limits and A20
           popad
           jnc     short XtHaveA20
@@ -3570,6 +3610,7 @@ XtHaveA20:
           mov     si,XT_isa
           call    ColorStr6x8
 XtNoIsaLine:
+          POST    40h
           mov     al,SL_MEM
           call    XtBoxAt
 
@@ -3719,7 +3760,9 @@ XtNoMbLine:
 
           mov     al,SL_VIDEO
           call    XtBoxAt
+          POST    41h
           call    PCIDisplayAdapter
+          POST    42h
 
           push    es
           mov     ax,[EndProgram]
@@ -3835,6 +3878,7 @@ XtNoVgaLine:
 
                                         ;****** Определение количества и размеров HDD
           mov     word [TotalAllDrive],0
+          POST    43h,0FFh
           mov     ah,8
           mov     dl,80h
           int     13h
@@ -3854,6 +3898,11 @@ DetectNextDrive:
           cmp     dl,[NumberDrives]
           jz      short ExistDriveNotFound
 
+          push    ax
+          mov     al,43h
+          mov     ah,dl
+          call    XtPostAX
+          pop     ax
           call    DetectHdd
           jc      GoToIncForNextDrive
           mov     al,[TestingHDDnumber]
@@ -3885,6 +3934,7 @@ GoToIncForNextDrive:
           jmp     DetectNextDrive
 
 ExistDriveNotFound:
+          POST    44h
           mov     byte [XtDev],0
 
           call    SetIDEPM
@@ -3958,6 +4008,7 @@ CDROMNotFound:
 
                                         ; Определение чипсета
 
+          POST    46h
           cmp     byte [PCIBusIsPresent],0
           jz      short ChipsetNotDetect
 
@@ -4010,6 +4061,7 @@ ChipsetNotDetect:
           mov     cx,32
           call    PrnClip
 OldChipsetDone:
+          POST    48h
 
                                         ; Определения модели материнки
           cmp     byte [PnPBiosSupport],1
@@ -4152,6 +4204,7 @@ NotPnPBiosForMotherboardModel:
           mov     cx,32
           call    PrnClip
 NotPnPBiosForMotherboardDetect:
+          POST    49h
 
                                         ;******* Определение производителя и даты BIOS
           cmp     byte [BIOSVendorDetectOK],1
@@ -4224,6 +4277,7 @@ DetectPoint:
 
 NoFoundBiosManuf:
 DetectDosVersion:
+          POST    4Ah
 
                                         ;********* Определение версии DOS ******************
           mov     al,SL_OS
@@ -4328,7 +4382,9 @@ PrintTM:
           call    ColorStr6x8
 OkPrnDOS:
                                         ;******** Рамка конфигурации системы *****
+          POST    4Bh
           call    XtCtrls               ; the storage box
+          POST    4Ch
           mov     ax,[BoxEndp]
           mov     [BoxMark],ax
           mov     ax,8                  ; notes and ROMs
@@ -4336,6 +4392,7 @@ OkPrnDOS:
           call    XtBoxAll
 
                                         ;******** Рамка системных сообщений *****
+          POST    4Fh
           call    MesagesFrame
           call    ClearWindowMesages
           mov     si,MesESC
@@ -11428,6 +11485,7 @@ MemTimingTest:
           cmp     byte [ErrConfig],1
           jz      CanNotDetectMemAndCacheSpeed
 
+          POST    11h
           mov     si,MesDetMemSpeed
           call    ColorStr6x8
 
@@ -12448,6 +12506,7 @@ TUDY320            dw 320
 ; ENDP CpuSpeedTest
 
 GetMicrocodeRev:
+          POST    13h,8Bh
           mov     ecx,8Bh
           xor     eax,eax
           xor     edx,edx
@@ -15018,6 +15077,10 @@ DetectAtaDevice:                        ;получаем ATA параметры
           push    dx
           push    es
 
+          mov     ax,bp
+          mov     ah,al
+          mov     al,18h
+          call    XtPostAX
           or      dx,dx
           jz      ATAdriveNotFound
 
@@ -20176,6 +20239,199 @@ IndexFourDigits:
           jmp     BinToAscDec2
 
 ; ax = the operation, XT_... in xt.h
+; The DEBUG option: a code for the step about to start at the top right, a detail below it,
+; and the code on port 80h. When a board hangs, the last one stays there. README.md has the
+; list. POST code,detail in this file, POST(code, detail) in xt.c's; all registers are kept
+XtDebugOpt:
+          mov     si,DOSCommandStr+1
+          movzx   cx,byte [si-1]
+DebugOptNext:
+          cmp     cx,5
+          jb      short DebugOptDone
+          mov     eax,[si]
+          or      eax,20202020h
+          cmp     eax,'debu'
+          jnz     short DebugOptNot
+          mov     al,[si+4]
+          or      al,20h
+          cmp     al,'g'
+          jnz     short DebugOptNot
+          cmp     byte [si-1],'/'
+          jz      short DebugOptYes
+          cmp     byte [si-1],' '       ; not in a file's name
+          ja      short DebugOptNot
+DebugOptYes:
+          mov     byte [XT_debug],1
+DebugOptNot:
+          inc     si
+          dec     cx
+          jmp     short DebugOptNext
+DebugOptDone:
+          ret
+
+XtPost:                                 ; the two bytes after the call
+          pushf
+          push    ax
+          push    bp
+          mov     bp,sp
+          push    bx
+          mov     bx,[bp+6]
+          mov     ax,[cs:bx]
+          add     bx,2
+          mov     [bp+6],bx
+          pop     bx
+          call    XtPostAX
+          pop     bp
+          pop     ax
+          popf
+          ret
+
+          global _xt_post
+_xt_post:
+          call    XtPostAX
+          retf
+
+XtPostAX:                               ; al = code, ah = detail
+          pushf
+          push    ds
+          push    word Dseg
+          pop     ds
+          cmp     byte [XT_debug],0
+          jz      near PostOff
+          pushad
+          push    es
+          cld
+          out     80h,al
+          mov     bx,ax
+          push    word 40h
+          pop     es
+          mov     al,[es:49h]           ; the video mode
+          mov     di,[es:4Eh]
+          cmp     al,12h
+          jz      short PostGraph
+          mov     cx,0B000h
+          cmp     al,7
+          jz      short PostText
+          mov     ch,0B8h
+          and     al,0FEh
+          cmp     al,2
+          jnz     near PostDone         ; another mode: port 80h only
+PostText:
+          mov     es,cx
+          add     di,78*2
+          call    PostTextByte
+          mov     bl,bh
+          add     di,160-4
+          call    PostTextByte
+          jmp     PostDone
+PostGraph:
+          push    word 0A000h
+          pop     es
+          mov     dx,3C4h               ; keep what the drawing routines have set
+          in      al,dx
+          push    ax
+          mov     al,2
+          out     dx,al
+          inc     dx
+          in      al,dx
+          push    ax
+          mov     al,0Fh
+          out     dx,al
+          mov     dx,3CEh
+          in      al,dx
+          push    ax
+          mov     si,PostRegs
+PostKeep:
+          lodsw                         ; a register, its value here
+          out     dx,al
+          inc     dx
+          in      al,dx
+          push    ax
+          mov     al,ah
+          out     dx,al
+          dec     dx
+          cmp     si,PostRegsEnd
+          jb      short PostKeep
+          mov     di,18*80+77
+          call    PostByte
+          mov     bl,bh
+          mov     di,36*80+77
+          call    PostByte
+          mov     si,PostRegsEnd
+PostBack:
+          sub     si,2
+          mov     al,[si]
+          out     dx,al
+          inc     dx
+          pop     ax
+          out     dx,al
+          dec     dx
+          cmp     si,PostRegs
+          ja      short PostBack
+          pop     ax
+          out     dx,al
+          mov     dx,3C5h
+          pop     ax
+          out     dx,al
+          dec     dx
+          pop     ax
+          out     dx,al
+PostDone:
+          pop     es
+          popad
+PostOff:
+          pop     ds
+          popf
+          ret
+
+PostHex:                                ; al = the left digit of bl, which turns
+          rol     bl,4
+          mov     al,bl
+          and     al,0Fh
+          add     al,'0'
+          cmp     al,'9'
+          jbe     short PostHexDone
+          add     al,7
+PostHexDone:
+          ret
+PostTextByte:
+          call    PostHex
+          mov     ah,0Eh
+          stosw
+          call    PostHex
+          mov     ah,0Eh
+          stosw
+          ret
+PostByte:                               ; bl at es:di, each digit 8 x 16
+          call    PostDigit
+          sub     di,16*80-1
+PostDigit:
+          call    PostHex
+          movzx   si,al
+          shl     si,3
+          add     si,font6x8
+          mov     cx,16
+PostRow:
+          mov     ax,0FF08h             ; the cell black
+          out     dx,ax
+          mov     ax,0000h
+          out     dx,ax
+          mov     [es:di],al
+          mov     al,8                  ; the digit's dots yellow
+          mov     ah,[si]
+          out     dx,ax
+          mov     ax,0E00h
+          out     dx,ax
+          mov     al,[es:di]
+          mov     [es:di],al
+          add     di,80
+          test    cl,1                  ; each row twice
+          jz      short PostSameRow
+          inc     si
+PostSameRow:
+          loop    PostRow
+          ret
+
 XtRun:
           mov     [XT_op],ax
           mov     ax,[EndProgram]
@@ -20585,7 +20841,7 @@ CtrlCopy34:
 ; XT_ide: a PCI device's number is replaced by its name; CtrlSata = 1 if that says SATA
 CtrlName:
           cmp     byte [XT_ide],1
-          jnz     short CtrlNameDone
+          jnz     CtrlNameDone
           mov     al,[XT_ide+1]
           dec     al
           mov     ah,PCIDevLength

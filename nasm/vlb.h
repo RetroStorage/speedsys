@@ -59,23 +59,25 @@ static int vl_496(void)
     _disable(); outp(0xA8, 0x71); inp(0xE1); inp(0xE1); v = (u8)inp(0xA9); _enable();
     return v & 1 ? 6 : 0;                           /* the chipset's own IDE, when it is on */
 }
-#define VL(id) (a_vlprobe(id) >= 0)
+/* n: its name's number in vl_name, for DEBUG */
+static int VL(int id, int n) { POST(0x34, n); return a_vlprobe(id) >= 0; }
 static int vl_find(void)
 {
     int n, pic = ch_mirror(0xA1, 0xB1);
-    if ((n = vl_qdi()) != 0 || (n = vl_adi()) != 0) return n;
-    if (!ch_mirror(0xA1, 0xF0B5) && VL(VP_VIA)) return 5;
-    if ((n = vl_496()) != 0) return n;
-    if (VL(VP_CMD)) return 7;
-    if (VL(VP_ADD2)) return 8;
-    if (VL(VP_UMC)) return 9;
-    if (VL(VP_LION)) return 10;
-    if (VL(VP_OPTI)) return 11;
-    if ((n = a_vlprobe(VP_PROM)) >= 0) return n & 1 ? 13 : 12;
-    if (!ch_mirror(0x21, 0x27) && !ch_mirror(0x21, 0x35) && VL(VP_VIC)) return 14;
-    if ((n = vl_wb()) != 0) return n;
-    if (!pic && VL(VP_2015)) return 16;             /* two bytes that read back: anything might */
-    if (!ch_mirror(0x21, 0x23) && VL(VP_407)) return 17;
+    POST(0x34, 1); if ((n = vl_qdi()) != 0) return n;
+    POST(0x34, 3); if ((n = vl_adi()) != 0) return n;
+    if (!ch_mirror(0xA1, 0xF0B5) && VL(VP_VIA, 5)) return 5;
+    POST(0x34, 6); if ((n = vl_496()) != 0) return n;
+    if (VL(VP_CMD, 7)) return 7;
+    if (VL(VP_ADD2, 8)) return 8;
+    if (VL(VP_UMC, 9)) return 9;
+    if (VL(VP_LION, 10)) return 10;
+    if (VL(VP_OPTI, 11)) return 11;
+    POST(0x34, 12); if ((n = a_vlprobe(VP_PROM)) >= 0) return n & 1 ? 13 : 12;
+    if (!ch_mirror(0x21, 0x27) && !ch_mirror(0x21, 0x35) && VL(VP_VIC, 14)) return 14;
+    POST(0x34, 15); if ((n = vl_wb()) != 0) return n;
+    if (!pic && VL(VP_2015, 16)) return 16;             /* two bytes that read back: anything might */
+    if (!ch_mirror(0x21, 0x23) && VL(VP_407, 17)) return 17;
     return 0;
 }
 /* 386 and 486 boards: the CPU, or a Pentium OverDrive in a 486's socket */

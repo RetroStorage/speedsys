@@ -101,6 +101,8 @@ change, how to build it, and what was tested on which machines.
 
 ## Results
 
+- The new option `DEBUG` shows a code at the top right, and on port 80h, before each step, to find
+  out where a system hangs. [The list of codes](nasm/README.md#the-debug-option)
 - Emulators and virtual machines are named, or marked "possible" by their memory timing
 - `Q` shows a QR code with the full results; it opens them on dbcc.net. It has a CRC-32,
   81 points a memory curve and up to 100 a disk graph. Serial numbers and the names of

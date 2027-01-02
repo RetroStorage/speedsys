@@ -9,6 +9,9 @@
  * machine. Ranges and IDs: 86Box's chipset sources (facts only) and the OPTi,
  * SiS and VIA data books; the method is Flex BIOS's CREGDUMP.
  * tests/chiptest.c runs it on a board without DOS. */
+#ifndef POST
+#define POST(code, detail)
+#endif
 #define CH_OPTI 0                   /* the ports */
 #define CH_23   1
 #define CH_A8   2
@@ -132,6 +135,7 @@ static int ch_scan(int port)
     static u16 cnt[256]; u16 i; u8 a, b, c, loose = 0; int n = 0, differ = 0, none = -1; u8 first = 0;
     memset(ch_has, 0, sizeof ch_has); memset(cnt, 0, sizeof cnt);
     for (i = 0; i < ch_port[port].n; i++) {
+        POST(0x50 + port, i);
         a = ch_read(port, i, 0x55); b = ch_read(port, i, 0xAA);
         c = ch_read(port, i, 0x55); ch_val[i] = b;
         if (a != b && c == a) {                     /* it follows the bus, or a loose bit did it by chance */

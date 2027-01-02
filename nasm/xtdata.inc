@@ -1,3 +1,6 @@
+; DEBUG: registers of the graphics controller, and what PostGraph wants in them
+PostRegs  db 0,0, 1,0Fh, 3,0, 5,0, 8,0FFh
+PostRegsEnd:
 ; The block xt.c works on: struct xt in xt.h. Change both together.
           align 2, db 0
 XT:
@@ -92,4 +95,5 @@ XT_sata   dw 0
 XT_hba    times 6*20 db 0
 XT_noprobe db 0
 XT_empty  db 0
+XT_debug  db 0
 XT_end:

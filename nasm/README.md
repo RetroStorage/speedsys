@@ -297,6 +297,53 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   4.79, if a seek is over almost at once: many older cards leave that word at 0, and SCSI drives aren't
   asked. 4.79 then left them out for every drive tested after that one, too.
 
+## The DEBUG option
+
+`SPEEDSYS DEBUG` shows two yellow hexadecimal numbers at the top right before each step: the code, and
+below it a detail. If the system hangs, they name the step it hung in, or something after it that has no
+code of its own. The code also goes to port 80h, for a POST card. Code 0Bh changes the video mode, so there
+only the port has it. The chipset and VL-bus checks (34h, 47h, 50h-55h) use port 80h themselves, so there
+only the screen counts. Nothing is shown while something is timed. In the code: `XtPost` in
+`speedsys.asm`, and `POST(code, detail)` in C.
+
+| Code | Step | Detail |
+|---|---|---|
+| 01 | Start, a 386 or later was found | |
+| 02, 03 | CPUID; memory size | |
+| 04 | A20 and 4 GB segment limits | |
+| 05 | CD and SMARTDRV drivers, command line | |
+| 06, 07, 08 | PCI BIOS; list of PCI devices; ports of PCI IDE controllers | |
+| 09 | Data from Windows | |
+| 0A, 0B | Video memory speed; the same in modes 13h, X and 101h | 0B: which mode, 0 to 2 |
+| 10, 11, 12 | CPU clock; memory speed; time stamp counter | |
+| 13 | Model specific registers | the register's low byte |
+| 14, 15, 16 | Plug and Play BIOS; its ISA cards; its list for the CPU | |
+| 17 | SPD data of the memory modules | |
+| 18 | Drives on the IDE ports | 0 to 7: P:M, P:S, S:M ... Q:S |
+| 19 | The BIOS's maker | |
+| 1A | ISA Plug and Play cards | |
+| 1B, 1C | CPU type and name; its clock | |
+| 20 | CPU with CPUID | |
+| 21, 22 | CPU without: IBM's registers; NexGen, and how DIV sets the flags | |
+| 24 | Test register TR4, as TI's 486SXL has it | |
+| 25 | Cyrix's registers, ports 22h and 23h | the register |
+| 26, 27, 28 | FDIV bug; state of the L1 cache; CPU clock from ADD | |
+| 2C | A20 and 4 GB limits again | |
+| 30, 31, 32, 33 | ISA clock; PCI and AGP clocks; mainboard cache; ROMs | |
+| 34 | VL-bus IDE chips | the chip's place in `vl_name` in `vlb.h` |
+| 35 | Text for the boxes | |
+| 40 | Memory type | |
+| 41, 42 | Video card; VESA BIOS and the rest of the video box | |
+| 43 | BIOS hard drives | the drive, FF: how many there are |
+| 44 | Names of the IDE drives | |
+| 46, 47 | Chipset: by PCI; of a board from before PCI | |
+| 50 to 55 | Chipset registers at ports 22h/24h, 22h/23h, A8h/A9h, ECh/EDh, F2h/F3h, 1EDh/1EFh | the register |
+| 48, 49, 4A | Mainboard's name; BIOS date; DOS version | |
+| 4B, 4C | Controllers; notes and ROMs | |
+| 4F | All found; the memory graph is next | |
+| 60 to 64 | Drive test, ATA: IDENTIFY; registers; 16-bit and 32-bit data; commands | |
+| 65, 66 | Drive test, more reads; done | |
+
 ## The QR code
 
 It holds the drive tested last. It leaves out the serial numbers of the drive,

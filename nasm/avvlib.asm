@@ -32,7 +32,7 @@ SEGMENT Dseg public class=DATA align=256
                    db 13,10,'Needed sources? Email me! ',0xE2,0xAE,0xAB,0xEC,0xAA,0xAE,' ',0xE1,' ',0xAA,0xAE,0xAD,0xAA,0xE0,0xA5,0xE2,0xAD,0xEB,0xAC,0xA8,' ',0xA2,0xAE,0xAF,0xE0,0xAE,0xE1,0xA0,0xAC,0xA8,'!',13,10,13,10
 MesHelp            db 13,10,10,'Usage: SPEEDSYS {[<HD[drive#] [WT]> or <CD[drive#]>] [T#] [SM] [SP] [L]'
                    db 13,10,'                 [SP] [L] [PCX:filename] [<REP:filename> or <R>]'
-                   db 13,10,'                 [DI13E] [DIDEC] [DSPDR] [NC]}'
+                   db 13,10,'                 [DI13E] [DIDEC] [DSPDR] [NC] [DEBUG]}'
                    db 13,10,'                 {[BIOS]} {[CLCMOS]} {[ERHDD drive#]}'
                    db 13,10,'Where:'
                    db 13,10,'       HD          : Directly start Hard Drive benchmarking.'
@@ -49,6 +49,7 @@ MesHelp            db 13,10,10,'Usage: SPEEDSYS {[<HD[drive#] [WT]> or <CD[drive
                    db 13,10,'       REP:filename: After tests create text report file.'
                    db 13,10,'       R           : Automatically create report and exit.'
                    db 13,10,'       NC          : No checks of Cyrix CPU and chipset registers.'
+                   db 13,10,'       DEBUG       : Show a code for each step, for a system that hangs.'
                    db 13,10,'       DI13E       : Disable support for hard drives larger than 8.4GB.'
                    db 13,10,'       EI13E       : Force testing HDD < 8.4GB through INT13 Extentions.'
                    db 13,10,'       DIDEC       : Disable support for add-on PCI IDE controllers.'
@@ -708,6 +709,7 @@ MemManufacturerB7  db 0FFh,'Unknown B7 ',0
 MemManufacturerB8  db 0FFh,'Unknown B8 ',0
 
           align 16, db 0
+          global font6x8
 font6x8            db 000h,000h,000h,000h,000h,000h,000h,000h,038h,044h,06Ch,044h,054h,044h,038h,000h
                    db 038h,07Ch,054h,07Ch,044h,07Ch,038h,000h,000h,028h,07Ch,07Ch,07Ch,038h,010h,000h
                    db 000h,010h,038h,07Ch,07Ch,038h,010h,000h,010h,038h,038h,010h,07Ch,07Ch,010h,000h

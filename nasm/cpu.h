@@ -68,6 +68,7 @@ static int dir_safe(void)
     if (X->noprobe) return 0;
     if (c_fam) return 1;                                    /* CPUID says it's Cyrix's */
     if (X->c_class & 0x40 && (c_v86 || a_ne()) && a_fpuin()) return 1;
+    POST(0x24, 0);
     return !c_v86 && a_tr4() != 1;
 }
 static void cyrix_dir(void)
@@ -75,10 +76,11 @@ static void cyrix_dir(void)
     static const u8 m1[8] = {4, 8, 0, 0, 16, 12, 0, 0};     /* x 4; index & 5 */
     static const u8 m2[8] = {4, 8, 10, 12, 14, 16, 18, 20};
     static const u8 gx1[8] = {4, 6, 4, 6, 7, 8, 7, 5}, gx2[8] = {4, 10, 4, 6, 9, 5, 7, 8};
-    int c3 = a_cyr(0xC3), t, l, q = 0;
-    a_cyw(0xC3, c3 ^ 0x80); a_cyr(0xC0); t = a_cyr(0xC3); a_cyw(0xC3, c3);
+    int c3, t, l, q = 0;
+    POST(0x25, 0xC3);
+    c3 = a_cyr(0xC3); a_cyw(0xC3, c3 ^ 0x80); a_cyr(0xC0); t = a_cyr(0xC3); a_cyw(0xC3, c3);
     if (!((t ^ c3) & 0x80)) return;
-    X->c_dirok = 1; X->c_dir0 = (u8)a_cyr(0xFE); X->c_dir1 = (u8)a_cyr(0xFF);
+    X->c_dirok = 1; POST(0x25, 0xFE); X->c_dir0 = (u8)a_cyr(0xFE); POST(0x25, 0xFF); X->c_dir1 = (u8)a_cyr(0xFF);
     l = X->c_dir0 & 15;
     switch (X->c_dir0 >> 4) {
     case 0: q = l & 2 ? 8 : 4; break;                       /* SLC2, DLC2, SRx2, DRx2 */
@@ -110,11 +112,14 @@ static void cyrix_name(void)
     default: return;                                        /* SPEEDSYS shows the number */
     }
     if (X->noprobe || c_v86) { X->c_l1 = 1; cname("Cyrix/TI 486"); return; }
+    POST(0x24, 1);
     if (a_tr4() >= 1) {
+        POST(0x25, 0xC0);
         X->c_l1 = 8; X->c_ratio = a_cyr(0xC0) & 0x40 ? 200 : 100;
         cname(a_et() ? "TI 486SXL" : "TI 486SXLC"); return;
     }
     /* no DIRs. Bit 2 of CCR2 is there on a Cx486S */
+    POST(0x25, 0xC2);
     l = a_cyr(0xC2); a_cyw(0xC2, l ^ 4); a_cyr(0xC0); t = a_cyr(0xC2); a_cyw(0xC2, l);
     if ((t ^ l) & 4) { X->c_l1 = 2; X->c_ratio = 100; cname("Cyrix Cx486S"); return; }
     X->c_l1 = 1; X->c_ratio = 100;
@@ -124,6 +129,7 @@ static void cyrix_name(void)
 static int ibm(void)
 {
     static u32 m[2]; int k, bl;
+    POST(0x21, 0);
     if (c_v86 || !a_rdmsr(0x1000, (u32 __far *)m)) return 0;
     X->c_l1st = m[0] & 0x80 ? 0 : 3;
     if (!a_rdmsr(0x1002, (u32 __far *)m)) { X->c_l1 = 8; X->c_ratio = 100; cname("IBM 386SLC"); return 1; }
@@ -137,6 +143,7 @@ static int ibm(void)
 static void old_cpu(void)
 {
     if (ibm()) { X->c_div = 0; return; }
+    POST(0x22, 0);
     if ((X->c_class & 15) == 3) {
         if (a_nexgen()) { cname("NexGen Nx586"); X->c_l1 = 32; X->c_ratio = 200; return; }
         cname(c_v86 ? "80386" : a_et() ? "80386DX" : "80386SX");
@@ -229,6 +236,7 @@ static void new_cpu(void)
     static const char *const v[] = {"GenuineIntel", "AuthenticAMD", "CyrixInstead", "CentaurHauls", "UMC UMC UMC ",
                                     "Geode by NSC", "RiseRiseRise", "SiS SiS SiS ", "NexGenDriven", "GenuineTMx86", 0};
     static char id[13]; int i, k;
+    POST(0x20, 0);
     leaf(0, 0); c_max = c_r[0];
     for (i = 0; i < 12; i++) { k = i < 4 ? 1 : i < 8 ? 3 : 2; id[i] = (char)(c_r[k] >> (i & 3) * 8); }
     c_vend = V_OTHER;
@@ -252,7 +260,7 @@ static void new_cpu(void)
     later(); caches();
     /* the FDIV bug by trying, F00F by family: every Pentium and Pentium MMX has it */
     if (c_vend == V_INTEL && c_fam == 5) {
-        X->c_bugs = 2;
+        X->c_bugs = 2; POST(0x26, 0);
         if (X->c_class & 0x40 && a_fdiv()) X->c_bugs |= 1;
     }
 }
@@ -295,7 +303,9 @@ static void cpu_id(void)
     c_sig = 0; c_fam = c_mod = c_step = 0; c_vend = V_NONE; c_brand[0] = 0; c_max = c_xmax = 0;
     c_v86 = a_v86();
     if (X->c_class & 0x80) new_cpu(); else old_cpu();
+    POST(0x27, 0);
     l1_state();
+    POST(0x28, 0);
     if (cl == 4 && !(X->c_feat & 0x10) || cl == 3 && X->c_l1 == 16) {        /* no TSC; IBM's may count as a 386 */
         u32 m = add_mhz(), d = X->c_divt ? (X->c_div ? X->c_div : 5005045UL) * 100 / X->c_divt : 0;
         if (m && m >= d - d / 8) X->c_mhz = m;

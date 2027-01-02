@@ -51,6 +51,7 @@ static void vga_tests(void)
 {
     static struct rg r; int i, w;
     for (i = 0; i < 3; i++) {
+        POST(0x0B, i);
         if (i < 2) { r.ax = 0x13; a_int(0x10, &r); if (i) vg_modex(); }
         else if (!vg_vesa()) break;
         for (w = 0; w < 3; w++) vg_kb[i][w] = vg_run(w);
