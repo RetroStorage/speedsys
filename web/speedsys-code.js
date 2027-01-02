@@ -175,8 +175,6 @@
   }
   function unlg(x) { const e = Math.floor(x / 1024); return Math.round(2 ** e * (1 + (x - e * 1024) / 1024)); }
   const hex = (v, n) => v.toString(16).toUpperCase().padStart(n, '0');
-  /* The fastest PIO mode a measured cycle reaches, within 5 %; 0 for slower ones, too */
-  function pio(ns, table) { let m = 4; while (m > 0 && ns * 100 > table[m] * 105) m--; return m; }
 
   function decode(s) {
     s = String(s).trim();
@@ -351,7 +349,6 @@
       for (const w of [49, 51, 53, 63, 64, 68, 80, 88, 217]) id[w] = b.num();
       const reg = b.opt(), data = b.opt(), d32 = b.opt(), cmd = b.opt(1000);
       d.ata = { identify: id, registerNs: reg, data16Ns: data, data32Ns: d32, commandUs: cmd,
-        registerPio: reg && pio(reg, [600, 383, 330, 180, 120]), dataPio: data && pio(data, [600, 383, 240, 180, 120]),
         data16KBs: data && Math.floor(1953125 / data), data32KBs: d32 && Math.floor(3906250 / d32) };
     }
     d.sequential = null; d.random4KPerSecond = null;

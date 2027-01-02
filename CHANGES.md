@@ -77,9 +77,8 @@ change, how to build it, and what was tested on which machines.
 
 ## Disk tests
 
-- ATA timing: register access, command time, 16-bit and 32-bit data. Drives that say they don't
+- ATA timing: register access, command time, raw 16-bit and 32-bit PIO data. Drives that say they don't
   spin are timed with real sector reads, others with their identification data
-- PIO mode estimated from the measured timing; anything slower than PIO 0 counts as PIO 0
 - No seek tests for a drive that says it doesn't spin. Before, only a very fast answer to a seek
   gave it away. A flash drive tested first no longer turns them off for the next drive
 - New read tests: 1, 8 and 63 sectors at a time, and random 4 KB

@@ -241,19 +241,6 @@ static void ata_tests(void)
     inp(io + 7);
     pit3();
 }
-/* The fastest PIO mode whose cycle the measured one reaches, within 5 %; 0 for slower ones, too */
-static int pio(u32 ns, int reg)
-{
-    static const u16 cd[5] = {600, 383, 240, 180, 120}, cr[5] = {600, 383, 330, 180, 120};
-    const u16 *c = reg ? cr : cd; int m;
-    for (m = 4; m > 0; m--) if (ns * 100 <= c[m] * 105UL) break;
-    return m;
-}
-static void o_mode(u32 ns, int reg)
-{
-    o_s("~PIO "); o_c('0' + pio(ns, reg));
-}
-static void o_pio(u32 ns, int reg) { o_u(ns); o_s(" ns, "); o_mode(ns, reg); }
 
 /* ---- the disk through INT 13h ---- */
 static struct { u8 size, res; u16 n; u16 off, seg; u32 lo, hi; } dap;
@@ -380,11 +367,11 @@ static void disk_lines(void)
 {
     int i;
     if (D.ata) {
-        o_pio(D.reg, 1); line("ATA registers");
-        if (D.data) { o_pio(D.data, 0); o_s(", "); o_kbs(1953125UL / D.data); } else o_s("not readable");
-        line("ATA 16-bit raw");
+        o_u(D.reg); o_s(" ns"); line("ATA registers");
+        if (D.data) { o_u(D.data); o_s(" ns, "); o_kbs(1953125UL / D.data); } else o_s("not readable");
+        line("Raw 16-bit PIO");
         if (D.w32 > 0) { o_u(D.d32); o_s(" ns, "); o_kbs(3906250UL / D.d32); } else o_s("not supported");
-        line("ATA 32-bit raw");
+        line("Raw 32-bit PIO");
         if (D.cmd) { o_f(D.cmd / 100, 1); o_s(" us"); line("ATA commands"); }
     }
     else if (D.port) { o_s("none, no steady answer to IDENTIFY"); line("ATA timing"); }
@@ -442,9 +429,9 @@ static void ata_lines(void)
     if (!D.ata || !row) return;
     o_u(D.reg); o_s(" ns"); hd_line(row++, "ATA registers");
     if (D.cmd) { o_f(D.cmd / 100, 1); o_s(" us"); hd_line(row++, "ATA commands"); }
-    if (D.data) o_kbs(1953125UL / D.data); else o_s("NA");      /* the PIO modes are in the report */
-    hd_line(row++, "ATA 16-bit raw");
-    if (D.data) { if (D.w32 > 0) o_kbs(3906250UL / D.d32); else o_s("NA"); hd_line(row, "ATA 32-bit raw"); }
+    if (D.data) o_kbs(1953125UL / D.data); else o_s("NA");      /* the times are in the report */
+    hd_line(row++, "Raw 16-bit PIO");
+    if (D.data) { if (D.w32 > 0) o_kbs(3906250UL / D.d32); else o_s("NA"); hd_line(row, "Raw 32-bit PIO"); }
 }
 /* The boxes' lines from here: the notes and the ROMs */
 static u8 emu_was;

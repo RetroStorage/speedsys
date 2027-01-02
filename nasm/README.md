@@ -121,9 +121,9 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   16-bit data word and per 32-bit data access, and the time a command takes
   without touching the disk (CHECK POWER MODE). The data is IDENTIFY's. Drives without moving parts (word 217
   is 1, or a CF card's signature) read their first 32 sectors instead, 8 at a time; the fastest sector counts.
-- **PIO estimate**, from the measured cycle times. A `~` marks it as an
-  estimate; anything slower than PIO 0 is `~PIO 0`, too. The "PIO" in the drive
-  graph's heading is still the original one: what the drive says it can do.
+  `Raw 16-bit PIO` and `Raw 32-bit PIO` are the CPU's reads of the data port, without the BIOS or DMA, so a
+  BIOS that uses DMA can be faster. No PIO mode is worked out from the times. The "PIO" in the drive
+  graph's heading is the original one: what the drive says it can do.
 - **The memory test is optional.** It used to run before the memory graph. Now it comes
   after it, in a window where Drive Selection comes next: ENTER runs it, SPACE skips it, ESC ends the tests. With `HD` or `CD` on the
   command line it is left out; `L` runs it in any case, in a loop. The test is the same: add up
@@ -264,7 +264,7 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   was found. The memory bandwidth is only in the report. The ATA
   times are in the drive's window, below its speeds, one to a line: register access,
   command time, 16-bit and 32-bit data speed (`NA` if 32-bit does not work). The
-  PIO modes and times behind the data speeds, the 1/8/63 sector
+  times behind the data speeds, the 1/8/63 sector
   reads and the random 4 KB reads are only in the report and the QR code.
 - **Disk speeds above 9999 KB/s are in MB/s** with one decimal: `17.7 MB/s`
   (1 MB = 1024 KB). The graph's scale stays in KB/s, and so does the QR code.
