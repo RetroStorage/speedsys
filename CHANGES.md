@@ -76,6 +76,7 @@ change, how to build it, and what was tested on which machines.
 - A Promise DC420 no longer hangs in the search for a second drive
 - ISA and VL-bus video cards are named from their video BIOS: the chip, its family or its maker, as
   far as the BIOS says. The chip's registers are not touched
+- Video memory size is rounded up to a power of 2. Some BIOSes say 768 KB for a card with 1 MB
 
 ## Disk tests
 

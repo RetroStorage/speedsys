@@ -104,6 +104,8 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
   is one. ATI's have a code for the chip at C000:0043; only the family is taken from it. The report has the
   VESA text in any case. The QR code has the name where it had that text.
   - Tried on 173 video BIOS files, 143 of which got a name, and in 86Box with six cards. No real one yet.
+- **Video memory size**: what the VESA BIOS says, rounded up to 256 KB, 512 KB, 1, 2, 4, 8 or 16 MB. Western Digital's
+  says 768 KB for a card with 1 MB. Larger sizes are shown as they are.
 - **Video memory writes**, as `VGA write : 13h 7.4, X 7.4, 101h 14.0 MB/s`: mode 13h and Mode X (320x240, all four planes at
   once) on any VGA, mode 101h if the VESA BIOS has it, with its window at A000h. The screen has writes of 32 bits, the report 8, 16
   and 32. In Mode X the speed is that of the bytes written; each makes four pixels.

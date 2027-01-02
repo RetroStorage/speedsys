@@ -3826,7 +3826,20 @@ NotVesaSupport:
           call    ColorStr6x8
           inc     byte [ForBaseFrame]
 XtNoVidName:
-          movzx   eax,word [VideoMEM]
+          movzx   eax,word [VideoMEM]     ; 64 KB units. Some BIOSes count what the largest mode
+          mov     cx,ax                   ; needs, 768 KB of 1 MB: up to 16 MB, round up to 256 KB,
+          dec     cx                      ; 512 KB, 1 MB and so on
+          cmp     cx,256
+          jae     short XtVidMemOk        ; 0 is unknown
+          mov     cx,4
+XtVidMemUp:
+          cmp     cx,ax
+          jae     short XtVidMemIs
+          add     cx,cx
+          jmp     short XtVidMemUp
+XtVidMemIs:
+          mov     ax,cx
+XtVidMemOk:
           shl     eax,6
           mov     [XT_vkb],eax
           mov     cx,6
