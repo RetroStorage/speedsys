@@ -48,6 +48,8 @@ only the results.
 | `cpu.h`, `xta.asm` | Processor detection: the logic, and the instructions it needs |
 | `isa.h` | The ISA bus clock test |
 | `pci.h` | The PCI and AGP clocks, and whether the board has an ISA bus |
+| `vid.h` | The video chip's name from its BIOS |
+| `tests/vidtest.c` | The names `vid.h` finds in files with video BIOSes |
 | `vga.h` | How fast video memory can be written |
 | `mbcache.h` | The mainboard cache test |
 | `memmap.h` | The memory test's window: the map, the times, the address of a fault |
@@ -96,6 +98,12 @@ The version number is in both `speedsys.asm` (`SpeedsysVer`,
     them), and on Micro Channel machines. Port EDh still answers there, but not at an ISA clock.
   - Not in V86 mode. In a chipset without a real PCI bus the reads fit no PCI clock, so there is no PCI clock then.
   - Tested only with made-up timings (`tests/cputest.sh bctest`). 86Box doesn't imitate bus clocks. No real board yet.
+- **The video card's name**, for cards that aren't PCI or AGP, as `Video        : S3 86C801/805` (`vid.h`). It is what the
+  video BIOS says; no register of the chip is touched. That is often only a family, `Cirrus Logic GD542X`,
+  or the maker, `Trident`. A BIOS that says nothing useful gets no name, and the VESA BIOS's text is shown, if there
+  is one. ATI's have a code for the chip at C000:0043; only the family is taken from it. The report has the
+  VESA text in any case. The QR code has the name where it had that text.
+  - Tried on 173 video BIOS files, 143 of which got a name, and in 86Box with six cards. No real one yet.
 - **Video memory writes**, as `VGA write : 13h 7.4, X 7.4, 101h 14.0 MB/s`: mode 13h and Mode X (320x240, all four planes at
   once) on any VGA, mode 101h if the VESA BIOS has it, with its window at A000h. The screen has writes of 32 bits, the report 8, 16
   and 32. In Mode X the speed is that of the bytes written; each makes four pixels.

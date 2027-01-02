@@ -94,6 +94,7 @@ XT_pnp    dw PnPDevs,AdrNameISAPnP,CurrCSN
 XT_sata   dw 0
 XT_hba    times 6*20 db 0
 XT_noprobe db 0
+XT_vname  times 32 db 0
 XT_empty  db 0
 XT_debug  db 0
 XT_end:

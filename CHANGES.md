@@ -74,6 +74,8 @@ change, how to build it, and what was tested on which machines.
 - A drive on a card whose BIOS stops at 504 MB is no longer listed twice, and Promise's caching
   cards are named, if they put their name before the drive's
 - A Promise DC420 no longer hangs in the search for a second drive
+- ISA and VL-bus video cards are named from their video BIOS: the chip, its family or its maker, as
+  far as the BIOS says. The chip's registers are not touched
 
 ## Disk tests
 

@@ -1590,6 +1590,7 @@ NumAGPStatusRegL   times 4 db 0
 NumAGPCommandRegH  times 4 db 0
 NumAGPCommandRegL  times 4 db 0
                    db 'h',0
+MesRepVideo        db 13,'Video             : ',0
 MesRepVESAOEM      db 13,13,'VESA OEM String   : ',0
 MesRepVESAMem      db 13,'VESA video memory : ',0
 MesRepVideoMem     db 13,'Total video memory: ',0
@@ -3806,12 +3807,25 @@ NextSimvolVESAOEM:
 GoToPrnVESAOEM:
           cmp     byte [PCIVideoDetected],1
           jz      short PCIVideoWasPrint
+          cmp     byte [XT_vname],0       ; printed below, with VESA or without
+          jnz     short PCIVideoWasPrint
           mov     si,MesVideo
           call    ColorStr6x8
           inc     byte [ForBaseFrame]
 PCIVideoWasPrint:
 
 NotVesaSupport:
+          cmp     byte [PCIVideoDetected],1
+          jz      short XtNoVidName
+          cmp     byte [XT_vname],0
+          jz      short XtNoVidName
+          mov     word [XT_oem],XT_vname  ; for the QR code
+          mov     si,MesPCIVideo
+          call    ColorStr6x8
+          mov     si,XT_vname
+          call    ColorStr6x8
+          inc     byte [ForBaseFrame]
+XtNoVidName:
           movzx   eax,word [VideoMEM]
           shl     eax,6
           mov     [XT_vkb],eax
@@ -9435,10 +9449,21 @@ NotFaundPCIVideoDevForRep:
 NvidiaMemNotPresent:
 
 NoPCIBusFoundForPrnRepDisplayAdapter:
+          cmp     word [XT_oem],XT_vname
+          jnz     short XtNoVidRep
+          mov     si,MesRepVideo
+          call    PutToReportBuf
+          mov     si,XT_vname
+          call    PutToReportBuf
+XtNoVidRep:
 
           cmp     byte [VESAOEMString],0
           jz      short NotVESAOEMStringPresents
           mov     si,MesRepVESAOEM
+          cmp     word [XT_oem],XT_vname
+          jnz     short XtOemGap
+          inc     si                      ; no empty line after Video
+XtOemGap:
           call    PutToReportBuf
           mov     si,VESAOEMString
           call    PutToReportBuf

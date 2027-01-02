@@ -384,6 +384,7 @@ static void disk_lines(void)
     }
 }
 #include "rom.h"
+#include "vid.h"
 static u8 ch_odd[8][2], ch_nodd;                    /* see chip.h */
 static u8 vl_id;                                    /* the VL-bus IDE controller; see vlb.h */
 /* What the box at the top shows of these tests: empty if there is nothing to show */
@@ -435,6 +436,13 @@ static void ata_lines(void)
 }
 /* The boxes' lines from here: the notes and the ROMs */
 static u8 emu_was;
+static void vid_card(void)
+{
+    static char nm[VID_LEN];                        /* near; X is far */
+    if (!rom_n || o_rom[0].at >= 16) return;
+    vid_name(nm, MK_FP(0xC000 + o_rom[0].at * 0x80, 0), o_rom[0].len >= 127 ? 0xFE00 : o_rom[0].len * 512U);
+    o_clear(); o_s(nm); take(X->vname, sizeof X->vname);
+}
 static void lines(void) { l_start(0); note_lines(); rom_lines(); emu_was = emu_no; }
 static void lines_again(void) { emu_id(); if (emu_was != emu_no) lines(); else l_start(0); }
 
@@ -518,7 +526,7 @@ void __far __loadds __cdecl xt_main(struct xt __far *p)
 {
     X = p;
     switch (p->op) {
-    case XT_ISA:  POST(0x30, 0); isa_clock(); POST(0x31, 0); bus_clocks(); POST(0x32, 0); mb_cache(); POST(0x33, 0); rom_scan(); if (!X->noprobe) vlb_id(); POST(0x35, 0); box_text(); break;
+    case XT_ISA:  POST(0x30, 0); isa_clock(); POST(0x31, 0); bus_clocks(); POST(0x32, 0); mb_cache(); POST(0x33, 0); rom_scan(); vid_card(); if (!X->noprobe) vlb_id(); POST(0x35, 0); box_text(); break;
     case XT_SHOW: lines(); break;
     case XT_AGAIN: lines_again(); break;
     case XT_DISK: ata_tests(); POST(0x65, 0); disk_tests(); POST(0x66, 0); D.port = X->port; D.slave = X->slave; d_all[X->drive & 7] = D; l_start(0); ata_lines(); break;

@@ -69,6 +69,7 @@ struct xt {
     unsigned short sata;            /* in, XT_LABEL: a bit for each controller whose name says SATA */
     char hba[6][20];                /* out: "IDE HBA1     : " for the screen */
     unsigned char  noprobe;         /* in: NC on the command line: leave Cyrix's and the chipset's registers alone */
+    char vname[32];                 /* out, XT_ISA: the video card's name in its BIOS; see vid.h */
 };
 #pragma pack(pop)
 #define XT_ISA   0                  /* ISA clock and mainboard cache; needs memmb, l1kb-l3kb, 4 GB limits */
