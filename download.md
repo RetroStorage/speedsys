@@ -11,6 +11,6 @@ This link always gets the latest version, now 5.00 (January 1, 2027).
 
 If it hangs while it identifies the processor or the mainboard, start it as `SPEEDSYS NC`.
 If it still hangs, start it as `SPEEDSYS DEBUG` and report the two yellow numbers at the top right:
-they say [which step it was](nasm/README.md#the-debug-option).
+they say [which step it was](debug.md).
 
 [What is new](CHANGES.md) | [Source](nasm/)

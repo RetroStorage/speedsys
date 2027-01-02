@@ -20240,7 +20240,7 @@ IndexFourDigits:
 
 ; ax = the operation, XT_... in xt.h
 ; The DEBUG option: a code for the step about to start at the top right, a detail below it,
-; and the code on port 80h. When a board hangs, the last one stays there. README.md has the
+; and the code on port 80h. When a board hangs, the last one stays there. debug.md has the
 ; list. POST code,detail in this file, POST(code, detail) in xt.c's; all registers are kept
 XtDebugOpt:
           mov     si,DOSCommandStr+1
